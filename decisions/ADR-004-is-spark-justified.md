@@ -1,0 +1,73 @@
+# ADR-004: Is Spark justified at this volume?
+
+- **Status:** Accepted (verdict: **no, not on volume alone**; the job stays Spark for the reasons under "Consequences")
+- **Date:** 2026-12-16
+- **Decision owner:** Zaydan
+
+## Context
+
+Nana asks whether Kloud Kart has "big data" at all and does not want to pay for what she does not need.
+
+**Measured on:** Spark container pinned by compose to **2 CPUs and 4 GB** (driver 2 GB, local mode, 2 threads), PostgreSQL 16 in its own container, Windows 11 host with Docker Desktop (WSL2), landing and checkpoint folders on Windows bind mounts, trigger 5 s. Run 2026-12-16 between 20:49 and 20:57 UTC. The 5A Spark container was also running on the machine, idle at the start of the day and at 30-39% CPU when sampled during the load test; its effect on these numbers is not measured.
+
+**Volume today:**
+- The generator's normal feed delivers **25 events per second** (12,854 rows in 8.4 minutes, `latency_report.md`).
+- From the brief, 4,000 orders a day, and from the feed's purchase share (617 of 21,628 events, 2.85%), I estimate a real average of about 140,000 events a day, **about 1.6 events per second**. This is an estimate, not a measurement; the simulator is about 15 times faster than that average.
+- Tripling: 75 events/s on the simulator's pace. A flash sale on top of tripling (traffic doubles): 150/s.
+
+## What the load test found (`evidence/load_test_results.md`, one minute per step, new cohort per step)
+
+| Asked/s | Achieved/s | Step files | Rows | p50 s | p95 s | Max s | 30 s bar |
+|---|---|---|---|---|---|---|---|
+| 25 (today's feed) | 25 | 21 | 1,547 | 6.9 | 8.8 | 9.0 | held |
+| 75 (3×) | 75 | 56 | 4,521 | 7.1 | 9.8 | 10.4 | held |
+| 150 (3× plus flash sale) | 150 | 114 | 9,056 | 7.5 | 10.1 | 10.7 | held |
+| 300 | 300 | 218 | 18,078 | 8.2 | 11.0 | 12.0 | held |
+| 600 | 600 | 458 | 36,004 | 11.4 | 16.0 | 17.5 | held |
+| 1,200 | 1,200 | 870 | 72,059 | 18.3 | 26.3 | 29.1 | held, barely |
+| **2,400** | 2,400 | 1,790 | 144,045 | 42.5 | 62.8 | 65.8 | **broken** (took 55 s to catch up after the generator stopped) |
+
+- **Breaking point: between 1,200 and 2,400 events/s** on this machine, about 50 to 100 times today's feed. The generator reached every target, so its ceiling was not the limit; the pipeline was.
+- **Where the time goes in the largest batch** (785 files, 63,273 rows): Spark's cleaning and collecting 14.4 s, PostgreSQL 2.4 s (about 4,400 rows/s in Spark, 26,000 rows/s in PostgreSQL). Spark is doing the work that fails first, and the write is on the driver anyway (ADR-001), so Spark is not scaling anything out here.
+- **Latency rises slowly with the number of files:** at 25/s the median was 4.7 s (under 280 files in the folder), 6.9 s (empty folder but about 4,300 files seen by the checkpoint) and **11.7 s with 765 files in the folder** (`evidence/load_test_first_attempt_large_folder.md`; its "drained: False" is a bug in my script's file count, all 22 files were committed). Per-batch work was unchanged (1.3-1.4 s); the whole trigger cycle grew from about 5.7 s to 8.1 s, so the extra time is outside my code: Spark listing the growing folder and tracking seen files. A normal day is about 29,000 files (one every 3 s). At about 5 ms per file (two points, indicative only), the folder alone would use up the 30 s bar after a few thousand files, **about 3-4 hours into a day, unless processed files are moved out**. The load test moves them after each step; production needs the same housekeeping (see Consequences).
+
+## What the simpler design was measured doing (`evidence/simple_design_bench.txt`)
+
+A single plain-Python process, no Spark, using the same cleaning rules and the same idempotent write (staging table, `ON CONFLICT DO NOTHING`), on one core of the same container, over the 4,333 files archived from the load test (348,456 rows):
+
+| Files per transaction | Rows per second (whole path) | Cleaning only |
+|---|---|---|
+| 1 | 3,435 | 4,791 |
+| 10 | 8,750 | 10,965 |
+
+(The first run read the files cold from the Windows bind mount, the second from the cache; the true figure is between.)
+
+- **At today's feed (25/s):** about 0.7% of one core (25 / 3,435). **At 3× (75/s):** 2.2%. **At 3× plus a flash sale (150/s):** 4.4%.
+- It needs what the Spark job already needs: the same tables and keys (so duplicates, restarts and late files are handled by the database, not by Spark) and a poll loop that processes files not yet in `ingest_audit`. That table already records every committed file, so the loop needs no checkpoint of its own.
+- **Not measured:** the simpler design's end-to-end freshness as a running service (a poll every 1-2 s plus processing should land at a few seconds, below Spark's 5-7 s, but I did not run it), its memory, and its behaviour on a folder with tens of thousands of files (it would list the folder too).
+
+## Decision
+
+**Is Spark justified at this volume? No.** At today's volume, at 3×, and at 3× plus a flash sale, a single plain process does the work on under 5% of one core, and on this machine Spark with 2 CPUs and 4 GB breaks at 1,200-2,400 events/s, **below** the 3,400-8,700 rows/s one Python core handled. Spark here costs about 1.1-1.5 GB of memory, a 5 s trigger floor on latency, a slow first batch after every start (8.6-16.7 s in the logs), and a file-listing cost that grows with the folder, and buys no capacity in return.
+
+**The volume at which the answer flips:** one Python core is exhausted at about **3,400-8,700 events/s sustained**, which is 140 to 350 times today's feed and about 2,000 to 5,000 times my estimate of the real average. Beyond that, the choices are several processes (cheap) or a cluster (Spark's real strength: parallel read, parallel write, more machines). Spark would only pay after two changes the current job does not have: write in parallel instead of collecting on the driver (ADR-001, alternative B), and run on more than 2 CPUs. Neither was tested.
+
+## Alternatives considered
+
+- **Polling the folder every minute (the developer's idea):** rejected on the freshness bar. A minute's wait alone breaks 30 s. A 2-second poll would not (above).
+- **A message queue (Kafka):** not needed at this volume; the stretch ADR is not part of this submission.
+- **Keep Spark (chosen for now, see below).**
+
+## Consequences
+
+- **Why the job stays Spark for now (not because of volume):** it is the lab's requirement; it is built and proved (ADR-002, `evidence/dup_proof.txt`); it already has the Kafka connector Nana may want ("burned by work redone"); and the cost of keeping it at today's volume is memory and 5-7 s of latency, not money. I would say so plainly to Nana: **she is paying for more machinery than today's volume needs.**
+- **What it costs the client if I am wrong:** if the real volume were 50 times the estimate, Spark would still be inside the bar, and the simple design too; the verdict does not depend on the estimate. If I am wrong about the simple design's latency or stability (unmeasured), moving to it would cost a rewrite of the job, but not of the tables, keys, scoreboard, alert or reconciliation.
+- **What it costs to keep:** the folder needs housekeeping: moving processed files to an archive after they are committed (Spark's `cleanSource` option does this, but then the incident's "re-upload the landing folder" has nothing to re-upload; not adopted, not tested) or the job stops meeting 30 s after a few hours. This is the first thing to build before going live (also a candidate for deliverable 8).
+- **What would make me revisit this:** sustained volume above about 3,000 events/s; Finance needing joins or state Spark handles well; a second consumer of the same stream (then Kafka, and Spark or not).
+
+## What this survives
+
+- **Today and 3×, and 3× with a flash sale:** yes, 7.5 s median at 150/s.
+- **Beyond 1,200 events/s:** no, not on 2 CPUs.
+- **A growing folder:** no, not without moving files out.
+- Single runs of one minute per step; repeating them would show the run-to-run spread, not measured here.
