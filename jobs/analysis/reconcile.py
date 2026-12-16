@@ -53,6 +53,14 @@ with psycopg.connect() as conn:
     }
     mismatch_view = conn.execute("SELECT count(*) FROM v_scoreboard_vs_events").fetchone()[0]
 
+on_disk = {n for d in folders for n in os.listdir(d) if n.startswith("events_") and n.endswith(".csv")}
+missing = sorted(on_disk - set(audit))
+check(
+    "every file on disk was ingested (none skipped, or removed before it was read)",
+    not missing,
+    f"{len(missing)} not in ingest_audit, e.g. {missing[:3]}" if missing else f"{len(on_disk)} files",
+)
+
 exp_audit, exp_quar, valid = {}, {}, []
 for name in sorted(audit):
     path = next((p for p in (os.path.join(d, name) for d in folders) if os.path.exists(p)), None)
