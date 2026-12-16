@@ -21,3 +21,6 @@ AI_USE_LOG.md
 
 # Anything that could carry a secret or client data out of a container
 *.log.tmp
+
+# Processed files moved out of the landing folder by the load test
+loadtest_archive/

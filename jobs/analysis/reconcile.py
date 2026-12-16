@@ -20,7 +20,7 @@ import psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import feed_rules as fr  # noqa: E402
 
-landing = sys.argv[1]
+folders = sys.argv[1:]  # the landing folder, plus any archive folders processed files were moved to
 fails = []
 
 
@@ -55,7 +55,9 @@ with psycopg.connect() as conn:
 
 exp_audit, exp_quar, valid = {}, {}, []
 for name in sorted(audit):
-    path = os.path.join(landing, name)
+    path = next((p for p in (os.path.join(d, name) for d in folders) if os.path.exists(p)), None)
+    if path is None:
+        raise SystemExit(f"file {name} is in ingest_audit but not in any of {folders}")
     seen = collections.Counter()
     tot = val = qn = 0
     hdr = 0

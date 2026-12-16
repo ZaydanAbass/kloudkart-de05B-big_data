@@ -17,6 +17,7 @@ import argparse
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -29,6 +30,11 @@ ap.add_argument("--landing", default="landing")
 ap.add_argument("--bar", type=float, default=30.0)
 ap.add_argument("--drain-timeout", type=float, default=180.0)
 ap.add_argument("--out", default="evidence/load_test_results.md")
+ap.add_argument(
+    "--archive-dir",
+    default="loadtest_archive",
+    help="processed files of each step are moved here so the folder the job watches stays small",
+)
 a = ap.parse_args()
 
 
@@ -48,10 +54,18 @@ def max_seq():
     return max(seqs) if seqs else 0
 
 
+def step_files(first):
+    """Files of this step: sequence number >= first (the generator may skip a number)."""
+    return [
+        f for f in glob.glob(os.path.join(a.landing, "events_*.csv")) if int(os.path.basename(f).split("_")[1]) >= first
+    ]
+
+
 rows_out = []
 print(f"tag {a.tag}, {a.minutes:g} min per step, bar {a.bar:g}s", flush=True)
 for rate in [float(x) for x in a.rates.split(",")]:
     first = max_seq() + 1
+    in_folder = len(glob.glob(os.path.join(a.landing, "events_*.csv")))
     t0 = time.time()
     p = subprocess.run(
         [
@@ -72,13 +86,13 @@ for rate in [float(x) for x in a.rates.split(",")]:
     gen_s = time.time() - t0
     m = re.search(r"achieved ([\d,]+) events/s", p.stdout)
     achieved = float(m.group(1).replace(",", "")) if m else float("nan")
-    last = max_seq()
-    n_files = last - first + 1
-    prefix = f"events_{first:06d}"
+    n_files = len(step_files(first))
+    # select this step's files by landing time (sequence numbers restart when the folder is emptied)
+    since = f"to_timestamp({t0 - 1})"
     # wait for the job to commit every file of this step
     drained, waited = False, 0.0
     while waited <= a.drain_timeout:
-        done = int(psql(f"SELECT count(*) FROM ingest_audit WHERE source_file >= '{prefix}'")[0][0])
+        done = int(psql(f"SELECT count(*) FROM ingest_audit WHERE landed_at >= {since}")[0][0])
         if done >= n_files:
             drained = True
             break
@@ -88,11 +102,17 @@ for rate in [float(x) for x in a.rates.split(",")]:
         round(percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_seconds)::numeric,1),
         round(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_seconds)::numeric,1),
         max(latency_seconds)
-        FROM ingest_audit a JOIN v_file_latency l USING (source_file) WHERE a.source_file >= '{prefix}'""")[0]
+        FROM ingest_audit a JOIN v_file_latency l USING (source_file) WHERE a.landed_at >= {since}""")[0]
     files, rows, p50, p95, mx = stats
     processed_rate = float(rows or 0) / gen_s if gen_s else float("nan")
     ok = drained and p95 not in ("", None) and float(p95) <= a.bar
-    rows_out.append((rate, achieved, n_files, rows, processed_rate, p50, p95, mx, round(waited), drained, ok))
+    if drained:
+        os.makedirs(a.archive_dir, exist_ok=True)
+        for f in step_files(first):
+            shutil.move(f, os.path.join(a.archive_dir, os.path.basename(f)))
+    rows_out.append(
+        (rate, achieved, in_folder, n_files, rows, processed_rate, p50, p95, mx, round(waited), drained, ok)
+    )
     print(
         f"asked {rate:g}/s  achieved {achieved:g}/s  files {n_files}  rows {rows}  "
         f"p50 {p50}s p95 {p95}s max {mx}s  drain wait {waited:.0f}s  drained={drained}  within bar={ok}",
@@ -105,9 +125,9 @@ for rate in [float(x) for x in a.rates.split(",")]:
 with open(a.out, "w", encoding="utf-8") as fh:
     fh.write(f"# Load test results (tag {a.tag}, {a.minutes:g} min per step, bar {a.bar:g} s)\n\n")
     fh.write(
-        "| asked/s | achieved/s | files | rows | rows committed per s of step | p50 s | p95 s | max s | drain wait s | drained | within bar |\n"
+        "| asked/s | achieved/s | files already in folder | step files | rows | rows committed per s | p50 s | p95 s | max s | drain wait s | drained | within bar |\n"
     )
-    fh.write("|---|---|---|---|---|---|---|---|---|---|---|\n")
+    fh.write("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     for r in rows_out:
         fh.write(
             "| " + " | ".join(f"{x:.0f}" if isinstance(x, float) and x == x and x > 100 else str(x) for x in r) + " |\n"
