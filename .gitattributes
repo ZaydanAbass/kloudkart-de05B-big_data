@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Supplied files keep the line endings they came with
+.env.example -text
+docker-compose.yml -text
+event_generator.py -text
+spark/Dockerfile -text
