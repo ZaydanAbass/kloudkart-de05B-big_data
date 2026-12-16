@@ -1,0 +1,23 @@
+﻿=== reconcile BEFORE the fix: must catch the two never-ingested files ===
+
+FAIL every file on disk was ingested (none skipped, or removed before it was read)  2 not in ingest_audit, e.g. 
+['events_000019_20261216T204526.csv', 'events_000020_20261216T204529.csv']
+RESULT: 1 CHECK(S) FAILED
+
+
+Cause: batch 168 listed these 2 files but read 0 rows (log line {batch_id 168, files 0, rows 0}); they had been moved out of the folder by a test script before Spark read them, and Spark skipped them without an error.
+re-landed events_000019_20261216T204526.csv as events_000253_20261216T212945.csv
+re-landed events_000020_20261216T204529.csv as events_000254_20261216T212945.csv
+=== reconcile AFTER the fix ===
+PASS every file on disk was ingested (none skipped, or removed before it was read)  4468 files
+PASS per-file row accounting (total, valid, quarantined, headers)  4468 files, 359110 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 1821, database 1821
+PASS same set of event_ids  expected 326198, database 326198
+PASS every event identical field by field (first-seen row wins)  326198 events
+PASS duplicate rows logged = valid rows - distinct events  expected 30954, database 30954
+INFO  re-used ids with different content: database 1149, reference 1149 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  1670 minute/category/type cells, 326198 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 9623 vs 9623; revenue GHS 18370599.81 vs 18370599.81
+RESULT: ALL CHECKS PASSED

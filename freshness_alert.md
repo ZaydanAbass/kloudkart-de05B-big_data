@@ -42,4 +42,5 @@ Two emails for a 3.5-minute outage. The job lost nothing: the frozen period's 70
 
 - The alert runs in the same container as the job. If the whole container dies, the alert dies with it and nobody is told. A watcher on a separate machine or a Docker health check would close that; not built.
 - Mailpit only catches mail; a real deployment needs a real SMTP relay or a webhook to a chat channel.
-- Not tested: `feed_quiet` (never fired in any run: the generator's end was followed by replay files within 120 s), a database outage (the code path exists and counts as `stale`), and the 15-minute reminder (setting only).
+- `feed_quiet` has since fired and cleared on real gaps (Mailpit: FIRING 20:40:13, RESOLVED 20:44:23, a 4.2-minute gap between test runs), and `stale` caught two files that were never ingested (`improvement.md`; firing 21:14:12 until they were fixed). Mailpit holds 12 messages for these incidents.
+- Not tested: a database outage (the code path exists and counts as `stale`) and the 15-minute reminder (setting only).
