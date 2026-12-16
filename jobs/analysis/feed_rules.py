@@ -5,6 +5,7 @@ second, independent implementation used to profile the feed and to check the
 database against the raw files (analysis/reconcile.py). If the two disagree,
 one of them has a bug.
 """
+
 from __future__ import annotations
 
 import csv
@@ -12,21 +13,36 @@ import datetime as dt
 import re
 from decimal import Decimal, InvalidOperation
 
-H = ["event_id", "event_time", "session_id", "customer_id", "product_id",
-     "category", "event_type", "quantity", "unit_price", "currency",
-     "device", "city"]
+H = [
+    "event_id",
+    "event_time",
+    "session_id",
+    "customer_id",
+    "product_id",
+    "category",
+    "event_type",
+    "quantity",
+    "unit_price",
+    "currency",
+    "device",
+    "city",
+]
 N_FIELDS = len(H)
 
 TYPE_MAP = {
-    "view": "view", "product_view": "view", "page_view": "view",
-    "add_to_cart": "add_to_cart", "cart_add": "add_to_cart",
+    "view": "view",
+    "product_view": "view",
+    "page_view": "view",
+    "add_to_cart": "add_to_cart",
+    "cart_add": "add_to_cart",
     "addtocart": "add_to_cart",
-    "purchase": "purchase", "checkout": "purchase",
+    "purchase": "purchase",
+    "checkout": "purchase",
 }
 CATEGORIES = ["Phones and Accessories", "Appliances", "Fashion", "Groceries"]
 CAT_MAP = {c.lower(): c for c in CATEGORIES}
 
-_UTC = dt.timezone.utc
+_UTC = dt.UTC
 
 
 def split_line(line: str) -> list[str]:
@@ -114,12 +130,17 @@ def classify(line: str):
     if city != r["city"].strip():
         flags.append("city_suffix_removed")
     return "valid", {
-        "event_id": r["event_id"].strip(), "event_time": ts,
+        "event_id": r["event_id"].strip(),
+        "event_time": ts,
         "session_id": r["session_id"].strip() or None,
         "customer_id": r["customer_id"].strip() or None,
         "product_id": r["product_id"].strip() or None,
-        "category": cat, "event_type": etype, "quantity": qty,
-        "unit_price": price, "device": r["device"].strip(), "city": city,
+        "category": cat,
+        "event_type": etype,
+        "quantity": qty,
+        "unit_price": price,
+        "device": r["device"].strip(),
+        "city": city,
         "flags": sorted(flags),
     }
 

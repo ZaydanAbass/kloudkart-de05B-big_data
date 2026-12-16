@@ -4,6 +4,7 @@
 
 Read-only. Every figure is computed from the files, none typed in.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -48,10 +49,17 @@ for f in files:
             rawcat[fields[5]] += 1
             rawcur[fields[9]] += 1
             t = fields[1]
-            kind = ("epoch_ms" if t.isdigit() and len(t) == 13 else
-                    "iso_t_offset" if "T" in t else
-                    "dmy_minute" if "/" in t else
-                    "plain" if t[:2] == "20" and " " in t else "unparseable")
+            kind = (
+                "epoch_ms"
+                if t.isdigit() and len(t) == 13
+                else "iso_t_offset"
+                if "T" in t
+                else "dmy_minute"
+                if "/" in t
+                else "plain"
+                if t[:2] == "20" and " " in t
+                else "unparseable"
+            )
             timefmt[kind] += 1
         kind, res = fr.classify(line)
         if kind == "valid":
@@ -64,12 +72,10 @@ print(f"data rows: {raw_rows}")
 print(f"valid rows: {len(valid)}   quarantined rows: {len(quar)}   check sum: {len(valid) + len(quar)}")
 print("quarantine reasons:", dict(collections.Counter(r for _, _, r in quar)))
 print("raw event_type spellings:", dict(rawtype.most_common()))
-print("raw category spellings (non-canonical only):",
-      {k: v for k, v in rawcat.items() if k not in fr.CATEGORIES})
+print("raw category spellings (non-canonical only):", {k: v for k, v in rawcat.items() if k not in fr.CATEGORIES})
 print("raw currency:", dict(rawcur))
 print("raw time formats:", dict(timefmt))
-print("flag counts (valid rows):",
-      dict(collections.Counter(fl for *_, r in valid for fl in r["flags"]).most_common()))
+print("flag counts (valid rows):", dict(collections.Counter(fl for *_, r in valid for fl in r["flags"]).most_common()))
 
 # duplicates: first occurrence wins, ordered by file name (= arrival order)
 by_id = collections.defaultdict(list)
@@ -78,9 +84,18 @@ for name, mtime, line, r in valid:
 
 
 def payload(r):
-    return (r["event_time"], r["session_id"], r["customer_id"], r["product_id"],
-            r["category"], r["event_type"], r["quantity"], r["unit_price"],
-            r["device"], r["city"])
+    return (
+        r["event_time"],
+        r["session_id"],
+        r["customer_id"],
+        r["product_id"],
+        r["category"],
+        r["event_type"],
+        r["quantity"],
+        r["unit_price"],
+        r["device"],
+        r["city"],
+    )
 
 
 dups = {k: v for k, v in by_id.items() if len(v) > 1}
@@ -99,12 +114,15 @@ for k, rows in dups.items():
         else:
             cross_diff += 1
 print(f"distinct event_ids (valid): {len(by_id)}  repeated ids: {len(dups)}  extra rows: {len(valid) - len(by_id)}")
-print(f"extra rows: same file identical={same_file_same}  same file different content={same_file_diff}  "
-      f"other file identical={cross_same}  other file DIFFERENT content={cross_diff}")
+print(
+    f"extra rows: same file identical={same_file_same}  same file different content={same_file_diff}  "
+    f"other file identical={cross_same}  other file DIFFERENT content={cross_diff}"
+)
 
 winners = [rows[0] for rows in by_id.values()]
 tcount = collections.Counter(r["event_type"] for _, _, r in winners)
 print("deduplicated events by type:", dict(tcount))
+
 
 # revenue effects on purchases
 def rev(rs, naive=False):
@@ -122,15 +140,21 @@ print(f"purchase rows (all valid rows): {len(all_purch)}   after dedup: {len(win
 print(f"purchase revenue GHS, all rows incl. duplicates: {rev(all_purch)}")
 print(f"purchase revenue GHS, deduplicated (correct): {rev(win_purch)}")
 pes = [r for r in win_purch if "price_from_pesewas" in r["flags"]]
-print(f"purchases priced in pesewas: {len(pes)}  revenue if read as cedis: "
-      f"{sum((r['quantity'] or 0) * (r['unit_price'] or 0) * 100 for r in pes)}  correct: {rev(pes)}")
-print("purchases with unusable price or quantity (counted, revenue unknown):",
-      sum(1 for r in win_purch if r["unit_price"] is None or r["quantity"] is None))
+print(
+    f"purchases priced in pesewas: {len(pes)}  revenue if read as cedis: "
+    f"{sum((r['quantity'] or 0) * (r['unit_price'] or 0) * 100 for r in pes)}  correct: {rev(pes)}"
+)
+print(
+    "purchases with unusable price or quantity (counted, revenue unknown):",
+    sum(1 for r in win_purch if r["unit_price"] is None or r["quantity"] is None),
+)
 # what a "purchase"-only match would miss
 buy_total = sum(v for k, v in rawtype.items() if k.lower() in ("purchase", "checkout"))
-print(f"purchase rows by spelling: exactly 'purchase' {rawtype['purchase']}, "
-      f"any case of 'purchase' {sum(v for k, v in rawtype.items() if k.lower() == 'purchase')}, "
-      f"'checkout' {rawtype['checkout']}, total {buy_total}")
+print(
+    f"purchase rows by spelling: exactly 'purchase' {rawtype['purchase']}, "
+    f"any case of 'purchase' {sum(v for k, v in rawtype.items() if k.lower() == 'purchase')}, "
+    f"'checkout' {rawtype['checkout']}, total {buy_total}"
+)
 qt = collections.Counter()
 for _, line, reason in quar:
     f = fr.split_line(line)
@@ -144,13 +168,20 @@ daycross = 0
 late_purchases = 0
 for name, mtime, line, r in valid:
     import datetime as dt
-    landed = dt.datetime.fromtimestamp(mtime, dt.timezone.utc)
+
+    landed = dt.datetime.fromtimestamp(mtime, dt.UTC)
     d = (landed - r["event_time"]).total_seconds()
-    b = ("future (event after landing)" if d < -60 else
-         "0-60s" if d <= 60 else
-         "1-30 min" if d <= 1800 else
-         "30 min-2 h" if d <= 7200 else
-         "over 2 h")
+    b = (
+        "future (event after landing)"
+        if d < -60
+        else "0-60s"
+        if d <= 60
+        else "1-30 min"
+        if d <= 1800
+        else "30 min-2 h"
+        if d <= 7200
+        else "over 2 h"
+    )
     buckets[b] += 1
     if d > 60 and r["event_type"] == "purchase":
         late_purchases += 1
@@ -159,9 +190,19 @@ for name, mtime, line, r in valid:
 print("landing minus event time:", dict(buckets))
 print(f"purchase rows landing more than 60 s after their event time: {late_purchases}")
 print(f"events whose UTC calendar day differs from the day the file landed: {daycross}")
-print("customer_id blank on valid rows:",
-      sum(1 for *_, r in valid if r["customer_id"] is None),
-      " of which view:", sum(1 for *_, r in valid if r["customer_id"] is None and r["event_type"] == "view"),
-      " purchase:", sum(1 for *_, r in valid if r["customer_id"] is None and r["event_type"] == "purchase"))
-print("product_id not in 9001-9026:",
-      sum(1 for *_, r in valid if r["product_id"] and not (r["product_id"].isdigit() and 9001 <= int(r["product_id"]) <= 9026)))
+print(
+    "customer_id blank on valid rows:",
+    sum(1 for *_, r in valid if r["customer_id"] is None),
+    " of which view:",
+    sum(1 for *_, r in valid if r["customer_id"] is None and r["event_type"] == "view"),
+    " purchase:",
+    sum(1 for *_, r in valid if r["customer_id"] is None and r["event_type"] == "purchase"),
+)
+print(
+    "product_id not in 9001-9026:",
+    sum(
+        1
+        for *_, r in valid
+        if r["product_id"] and not (r["product_id"].isdigit() and 9001 <= int(r["product_id"]) <= 9026)
+    ),
+)
