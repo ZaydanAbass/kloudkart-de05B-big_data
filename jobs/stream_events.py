@@ -213,8 +213,9 @@ WHERE NOT (s.source_file = e.source_file AND s.line_hash = e.line_hash
 ON CONFLICT DO NOTHING"""
 
 SQL_QUARANTINE = """
-INSERT INTO quarantine (source_file, line_hash, occurrence, reason, raw_line, landed_at)
-SELECT source_file, line_hash, occurrence, reason, raw_line, landed_at FROM stg_quarantine
+INSERT INTO quarantine (line_hash, occurrence, source_file, reason, raw_line, landed_at)
+SELECT DISTINCT ON (line_hash, occurrence) line_hash, occurrence, source_file, reason, raw_line, landed_at
+FROM stg_quarantine ORDER BY line_hash, occurrence, source_file
 ON CONFLICT DO NOTHING"""
 
 # absolute recompute of every minute the batch touched; idempotent by construction

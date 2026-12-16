@@ -41,16 +41,19 @@ CREATE TABLE IF NOT EXISTS event_duplicates (
     PRIMARY KEY (source_file, line_hash, occurrence)
 );
 
--- Rows that cannot be trusted as an event. Kept whole, never dropped.
+-- Rows that cannot be trusted as an event. Kept whole, never dropped. Keyed by
+-- the row's own content (hash + n-th identical line in its file), not by file,
+-- so a re-uploaded file does not store the same bad row twice; source_file is
+-- the first file that carried it.
 CREATE TABLE IF NOT EXISTS quarantine (
-    source_file text NOT NULL,
     line_hash   text NOT NULL,
     occurrence  integer NOT NULL,
+    source_file text NOT NULL,
     reason      text NOT NULL,
     raw_line    text NOT NULL,
     landed_at   timestamptz NOT NULL,
     ingested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-    PRIMARY KEY (source_file, line_hash, occurrence)
+    PRIMARY KEY (line_hash, occurrence)
 );
 
 -- One row per file: row accounting and the landed-to-queryable time.

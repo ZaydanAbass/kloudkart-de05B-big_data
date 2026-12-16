@@ -31,6 +31,7 @@ def check(name, ok, detail=""):
 
 
 with psycopg.connect() as conn:
+    batch_of = dict(conn.execute("SELECT source_file, batch_id FROM ingest_audit").fetchall())
     audit = {
         r[0]: r[1:]
         for r in conn.execute(
@@ -44,10 +45,7 @@ with psycopg.connect() as conn:
             "customer_id, product_id, device, city, quality_flags, source_file FROM events"
         )
     }
-    db_quar = {
-        (r[0], r[1], r[2]): r[3]
-        for r in conn.execute("SELECT source_file, line_hash, occurrence, reason FROM quarantine")
-    }
+    db_quar = {(r[0], r[1]): r[2] for r in conn.execute("SELECT line_hash, occurrence, reason FROM quarantine")}
     db_dups = conn.execute("SELECT count(*), count(*) FILTER (WHERE NOT same_payload) FROM event_duplicates").fetchone()
     db_score = {
         (r[0], r[1], r[2]): r[3]
@@ -76,7 +74,7 @@ for name in sorted(audit):
             valid.append((name, seen[h], h, res))
         else:
             qn += 1
-            exp_quar[(name, h, seen[h])] = res
+            exp_quar[(h, seen[h])] = res  # keyed by row content: a re-sent bad row is one row
     exp_audit[name] = (tot, val, qn, hdr)
 
 check(
@@ -87,13 +85,14 @@ check(
 check("rows_total = valid + quarantined for every file", all(t == v + q for t, v, q, _ in audit.values()))
 
 check(
-    "quarantine rows identical (file, row, reason)",
+    "quarantine rows identical (row content, reason)",
     exp_quar == db_quar,
     f"expected {len(exp_quar)}, database {len(db_quar)}",
 )
 
 first = {}
-for name, occ, h, res in sorted(valid, key=lambda x: (x[0], x[1], x[2])):
+# first-seen = arrival order: the batch that committed the file first, then file name
+for name, occ, h, res in sorted(valid, key=lambda x: (batch_of[x[0]], x[0], x[1], x[2])):
     first.setdefault(res["event_id"], (name, res))
 check("same set of event_ids", set(first) == set(db_events), f"expected {len(first)}, database {len(db_events)}")
 

@@ -42,7 +42,7 @@ TYPE_MAP = {
 CATEGORIES = ["Phones and Accessories", "Appliances", "Fashion", "Groceries"]
 CAT_MAP = {c.lower(): c for c in CATEGORIES}
 
-_UTC = dt.UTC
+_UTC = dt.timezone.utc  # noqa: UP017
 
 
 def split_line(line: str) -> list[str]:

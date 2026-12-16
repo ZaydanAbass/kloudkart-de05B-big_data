@@ -169,7 +169,7 @@ late_purchases = 0
 for name, mtime, line, r in valid:
     import datetime as dt
 
-    landed = dt.datetime.fromtimestamp(mtime, dt.UTC)
+    landed = dt.datetime.fromtimestamp(mtime, dt.timezone.utc)  # noqa: UP017
     d = (landed - r["event_time"]).total_seconds()
     b = (
         "future (event after landing)"
