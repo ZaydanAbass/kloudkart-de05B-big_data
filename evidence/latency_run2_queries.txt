@@ -1,0 +1,33 @@
+﻿Output format is aligned.
+             window              | files | rows  | avg_s | p50_s | p95_s | p99_s | max_s | min_s | over30 
+---------------------------------+-------+-------+-------+-------+-------+-------+-------+-------+--------
+ clean (landed before 20:23:20Z) |   164 | 12854 |  4.83 |  4.70 |  7.13 | 10.22 | 13.10 |  2.01 |      0
+(1 row)
+
+                window                | files | rows | avg_s | max_s  | over30 
+--------------------------------------+-------+------+-------+--------+--------
+ incident (landed 20:23:20-20:26:50Z) |    70 | 5458 | 112.7 | 216.50 |     62
+(1 row)
+
+                 window                 | files | rows | avg_s | max_s | over30 
+----------------------------------------+-------+------+-------+-------+--------
+ after recovery (landed from 20:26:50Z) |    18 | 1369 |  5.55 |  8.75 |      0
+(1 row)
+
+ events | purchases 
+--------+-----------
+  19353 |       554
+(1 row)
+
+ event_type | scoreboard_total | events_total 
+------------+------------------+--------------
+(0 rows)
+
+        category        | views | cart_adds | purchases 
+------------------------+-------+-----------+-----------
+ Appliances             |  3752 |       572 |       134
+ Fashion                |  3728 |       578 |       126
+ Groceries              |  3798 |       589 |       118
+ Phones and Accessories |  5002 |       759 |       175
+(4 rows)
+

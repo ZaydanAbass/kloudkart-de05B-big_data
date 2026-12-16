@@ -1,0 +1,135 @@
+﻿=== reconcile after main run ===
+PASS per-file row accounting (total, valid, quarantined, headers)  280 files, 21994 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 117, database 117
+PASS same set of event_ids  expected 21628, database 21628
+PASS every event identical field by field (first-seen row wins)  21628 events
+PASS duplicate rows logged = valid rows - distinct events  expected 249, database 249
+INFO  re-used ids with different content: database 70, reference 70 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  407 minute/category/type cells, 21628 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 617 vs 617; revenue GHS 1274672.31 vs 1274672.31
+RESULT: ALL CHECKS PASSED
+=== snapshot BEFORE replay ===
+-[ RECORD 1 ]--------+---------------------------------
+events               | 21628
+purchases            | 617
+purchase_revenue_ghs | 1274672.31
+quarantine_rows      | 117
+duplicate_log_rows   | 249
+files_audited        | 280
+rows_seen            | 21994
+scoreboard_cells     | 407
+scoreboard_total     | 21628
+scoreboard_md5       | 7e75c25c757a0bbc19534cf7485f1294
+events_md5           | b913510d001a597edc69878e683c8b94
+
+=== replay (generator --replay) ===
+re-uploading 140 file(s) that already landed once
+  events_000142_20261216T202208.csv  ->  events_000282_20261216T203050.csv
+NOTE: replay was invoked twice by mistake (the first call's output was cut short by the shell pipeline). Files with sequence > 281 (all replayed copies): 350; total files now 630.
+drained: 630 of 630 files committed
+=== snapshot AFTER replay ===
+-[ RECORD 1 ]--------+---------------------------------
+events               | 21628
+purchases            | 617
+purchase_revenue_ghs | 1274672.31
+quarantine_rows      | 117
+duplicate_log_rows   | 27360
+files_audited        | 630
+rows_seen            | 49242
+scoreboard_cells     | 407
+scoreboard_total     | 21628
+scoreboard_md5       | 7e75c25c757a0bbc19534cf7485f1294
+events_md5           | b913510d001a597edc69878e683c8b94
+
+=== reconcile after replay ===
+PASS per-file row accounting (total, valid, quarantined, headers)  630 files, 49242 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 117, database 117
+PASS same set of event_ids  expected 21628, database 21628
+PASS every event identical field by field (first-seen row wins)  21628 events
+PASS duplicate rows logged = valid rows - distinct events  expected 27360, database 27360
+INFO  re-used ids with different content: database 151, reference 151 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  407 minute/category/type cells, 21628 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 617 vs 617; revenue GHS 1274672.31 vs 1274672.31
+RESULT: ALL CHECKS PASSED
+=== LATE FILE PROOF: snapshot BEFORE ===
+-[ RECORD 1 ]--------+---------------------------------
+events               | 21628
+purchases            | 617
+purchase_revenue_ghs | 1274672.31
+quarantine_rows      | 117
+duplicate_log_rows   | 27360
+files_audited        | 630
+rows_seen            | 49242
+scoreboard_cells     | 407
+scoreboard_total     | 21628
+scoreboard_md5       | 7e75c25c757a0bbc19534cf7485f1294
+events_md5           | b913510d001a597edc69878e683c8b94
+
+wrote events_000001_20261216T203341.csv: 12 new events (6 purchases, GHS 600.00 revenue), 4 exact copies of existing rows
+expected effect: events +12, purchases +6, purchase revenue +600.00, event_duplicates +4
+drained: 631 of 631 files committed
+=== snapshot AFTER late file ===
+-[ RECORD 1 ]--------+---------------------------------
+events               | 21640
+purchases            | 623
+purchase_revenue_ghs | 1275272.31
+quarantine_rows      | 117
+duplicate_log_rows   | 27364
+files_audited        | 631
+rows_seen            | 49258
+scoreboard_cells     | 419
+scoreboard_total     | 21640
+scoreboard_md5       | bd339f29755b125ef551c52a489fa2f4
+events_md5           | d7975ca62e2fb04b0dd8fa8063672b97
+
+=== reconcile after late file ===
+PASS scoreboard identical to counts recomputed from the files  419 minute/category/type cells, 21640 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 623 vs 623; revenue GHS 1275272.31 vs 1275272.31
+RESULT: 1 CHECK(S) FAILED
+=== reconcile after late file (reference follows arrival order) ===
+PASS per-file row accounting (total, valid, quarantined, headers)  631 files, 49258 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 117, database 117
+PASS same set of event_ids  expected 21640, database 21640
+PASS every event identical field by field (first-seen row wins)  21640 events
+PASS duplicate rows logged = valid rows - distinct events  expected 27364, database 27364
+INFO  re-used ids with different content: database 151, reference 151 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  419 minute/category/type cells, 21640 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 623 vs 623; revenue GHS 1275272.31 vs 1275272.31
+RESULT: ALL CHECKS PASSED
+NOTE: the first reconcile after the late file reported 4 'differences': they were rows whose first copy arrived in an earlier file; the late file (low sequence number) holds an exact copy, so the reference (ordered by file name) picked the late file and the database kept the earlier arrival. Only source_file differed. The reference was changed to follow arrival order; the rerun below passes.
+=== CRASH PROOF: hard kill (SIGKILL) of the job while a fresh feed flows ===
+-[ RECORD 1 ]--------+---------------------------------
+events               | 21640
+purchases            | 623
+purchase_revenue_ghs | 1275272.31
+quarantine_rows      | 117
+duplicate_log_rows   | 27364
+files_audited        | 631
+rows_seen            | 49258
+scoreboard_cells     | 419
+scoreboard_total     | 21640
+scoreboard_md5       | bd339f29755b125ef551c52a489fa2f4
+events_md5           | d7975ca62e2fb04b0dd8fa8063672b97
+
+kill -9 at 20:35:05.847
+restart at 20:35:27.261
+drained: 766 of 766 files committed
+=== after restart: reconcile (whole landing folder incl. the 135 files fed during the crash) ===
+PASS per-file row accounting (total, valid, quarantined, headers)  766 files, 60104 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 178, database 178
+PASS same set of event_ids  expected 32294, database 32294
+PASS every event identical field by field (first-seen row wins)  32294 events
+PASS duplicate rows logged = valid rows - distinct events  expected 27495, database 27495
+INFO  re-used ids with different content: database 193, reference 193 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  518 minute/category/type cells, 32294 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 914 vs 914; revenue GHS 1864509.63 vs 1864509.63
+RESULT: ALL CHECKS PASSED
