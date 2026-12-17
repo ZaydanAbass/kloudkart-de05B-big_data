@@ -1,0 +1,35 @@
+﻿DRILL 1, MID-BATCH VARIANT (self-run rehearsal, not the instructor's drill). The hard kill (kill -9) is sent only once the checkpoint shows a batch planned but not committed. Spark container 2 CPUs / 4 GB, trigger 5 s. Times UTC.
+Note on earlier attempts: the first attempt used a live feed of 400 events/s; each batch then finished faster than the 0.2 s polling interval, so no batch was ever seen in flight and nothing was killed. Four more attempts did not kill anything because of a fault in my watcher script (a stray character at the start of the script, so it could not read the checkpoint folders); each attempt processed its backlog normally and passed the reconcile, and their evidence files were deleted. During one of them a second copy of the job was started by mistake and stopped after about 3 minutes; the reconcile afterwards passed. This run builds a backlog first so the first batch is large, and uses the corrected watcher.
+10:03:56 before (files audited, events): 6816|478116
+job stopped cleanly
+10:04:07 job stopped (SIGTERM) so a backlog can build; generator started: 400 events/s for 0.7 min, cohort drill1_mb6
+10:04:49 backlog landed; files in landing: 7020
+10:04:50 job started on the backlog
+10:04:50 seen offsets=22 commits=22
+10:06:13 seen offsets=23 commits=22
+10:06:13.364 IN FLIGHT: last planned batch=23, last committed batch=22
+10:06:13.372 KILL -9 sent
+after kill: planned=23 committed=22
+10:06:15 after kill (files audited, events): 6816|478116
+status: streaming job running : NO  <-- start it (runbook, Start)
+status: alert watcher running : YES
+status: files in landing      : 7020   waiting to be processed: 204   oldest waiting: 129s
+status: VERDICT               : DOWN: the job is not running
+10:06:42 RECOVERY START (restart on the same checkpoint)
+10:08:16 caught up: files in landing      : 7020   waiting to be processed: 0   oldest waiting: 0s | VERDICT               : HEALTHY
+first batches after restart (the first should repeat the batch that was in flight):
+{"batch_id": 23, "files": 204, "rows": 16823, "valid": 16735, "new_events": 16580, "duplicates_logged": 155, "quarantined": 88, "spark_s": 16.5, "postgres_s": 4.14}
+10:08:16 database after recovery (files audited, events): 7020|494696
+10:08:17 reconcile:
+PASS every file on disk was ingested (none skipped, or removed before it was read)  7020 files
+PASS per-file row accounting (total, valid, quarantined, headers)  7020 files, 566170 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 2851, database 2851
+PASS same set of event_ids  expected 494696, database 494696
+PASS every event identical field by field (first-seen row wins)  494696 events
+PASS duplicate rows logged = valid rows - distinct events  expected 68382, database 68382
+INFO  re-used ids with different content: database 37532, reference 37532 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  3169 minute/category/type cells, 494696 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 14497 vs 14497; revenue GHS 27333595.73 vs 27333595.73
+RESULT: ALL CHECKS PASSED
