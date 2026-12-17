@@ -35,7 +35,19 @@ Nana asks whether Kloud Kart has "big data" at all and does not want to pay for 
 | 600 | 17.5 | 26.1, 30.9, 31.6 | 17.8-20.1 | 1 of 3 (the other two missed by under 2 s) |
 | 1,200 | 29.1 | 44.7, 45.5, 49.2 | 29.1-32.9 | 0 of 3 |
 
-**Flash sale with the generator's own flag** (`evidence/flash_sale_runs.md`): `--rate 75 --flash-sale` achieved the same 75 events/s as plain 75/s, in files about twice as large (about 170 rows against 80). Three runs each: the bar held in all six; the slowest file was 13.6-13.7 s in two flash runs and **27.9 s in the third** (median 17.9 s), against 11.4-16.0 s for plain 75/s. So the flag does not double the rate when `--rate` is set, and my 150/s step (the doubling done by hand) is still the stand-in for the doubled case; that step is a single run. The margin on a flash-sale minute can be as small as 2 s.
+**Flash sale with the generator's own flag** (`evidence/flash_sale_runs.md`): `--rate 75 --flash-sale` achieved the same 75 events/s as plain 75/s, in files about twice as large (about 170 rows against 80). Three runs each: the bar held in all six; the slowest file was 13.6-13.7 s in two flash runs and **27.9 s in the third** (median 17.9 s), against 11.4-16.0 s for plain 75/s. So the flag does not double the rate when `--rate` is set, and my 150/s step (the doubling done by hand) is the stand-in for the doubled case. I repeated that step three times too (`evidence/load_test_150_repeat_h1..h3.md`): median 9.1-9.3 s, slowest file 13.5-13.8 s, the bar held 3 of 3 (the ladder's single run said 7.5 s and 10.7 s, so again slightly optimistic). The margin on a flash-sale minute with the flag can be as small as 2 s.
+
+**The lab's scenarios in one table** (Spark container 2 CPUs / 4 GB; slowest file against the 30 s bar; every run is one minute except the normal feed, which ran 5 to 14 minutes):
+
+| Scenario | How it was run | Runs | Median s | Slowest file s | Bar |
+|---|---|---|---|---|---|
+| Normal feed, 25 events/s | the generator's default pace | 4 | 4.7 to 8.6 | 8.4 to 13.1 | held 4 of 4 |
+| 3x, 75 events/s | `--rate 75` | 4 (ladder + 3 repeats) | 8.4 to 10.2 | 10.4 to 16.0 | held 4 of 4 |
+| 3x plus a flash sale, doubled by hand, 150 events/s | `--rate 150` | 4 (ladder + 3 repeats) | 7.5 to 9.3 | 10.7 to 13.8 | held 4 of 4 |
+| 3x with the generator's flash-sale flag | `--rate 75 --flash-sale` (same 75/s, files twice as big) | 3 | 9.6 to 17.9 | 13.6 to 27.9 | held 3 of 3, one run by 2 s |
+| Heavier, 300 events/s | `--rate 300` | 4 (ladder + 3 repeats) | 8.2 to 12.9 | 12.0 to 19.3 | held 4 of 4 |
+| 600 events/s | `--rate 600` | 4 | 11.4 to 20.1 | 17.5 to 31.6 | held in 2 of 4 |
+| 1,200 events/s | `--rate 1200` | 4 | 18.3 to 32.9 | 29.1 to 49.2 | held in 1 of 4 (the ladder run) |
 
 I do not know why the repeats are consistently slower than the ladder run. Differences: the ladder ran the steps back to back on a job already busy, and the repeats started after a quiet period and a housekeeping pass; the 5A container was also running on the machine and I did not record it per run. So the ladder table above is kept as it was measured, but **the repeats are the better evidence, because they agree with each other.**
 
@@ -83,4 +95,4 @@ A single plain-Python process, no Spark, using the same cleaning rules and the s
 - **Today and 3×, and 3× with a flash sale:** yes, 7.5 s median at 150/s.
 - **Beyond about 600 events/s:** no, not on 2 CPUs (600 was borderline in the repeats; 1,200 failed 3 of 3).
 - **A growing folder:** no, not without moving files out.
-- One minute per step. The 300, 600 and 1,200 steps were repeated three times each; the other steps (25, 75, 150, 2,400) are single runs. The repeats showed the single ladder run was optimistic.
+- One minute per step. The 75, 150, 300, 600 and 1,200 steps were repeated three times each; 25 was run four times in different sessions, and 2,400 is a single run. The repeats showed the single ladder run was optimistic.
