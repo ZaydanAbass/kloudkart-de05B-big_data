@@ -1,0 +1,26 @@
+DRILL 1 REHEARSAL (self-run, not the instructor's drill). Spark container 2 CPUs / 4 GB, trigger 5 s. Times UTC, 2026-12-17.
+07:33:48 generator started: 400 events/s for 1.5 min (cohort drill1_clean)
+07:34:09 KILL -9 sent to the streaming job
+07:34:10 checkpoint after kill: last planned batch = 306, last committed batch = 306
+no batch was in flight at the instant of the kill (planned = committed)
+07:35:11 Mailpit messages before: 18; latest now: 20 2026-12-17T07:34:50.389Z [FIRING] Kloud Kart live numbers: stale
+07:35:11 RECOVERY START
+status: streaming job running : NO  <-- start it (runbook, Start)
+status: files in landing      : 739   waiting to be processed: 404   oldest waiting: 82s
+status: VERDICT               : DOWN: the job is not running
+07:35:14 job started again
+07:37:14 caught up: files in landing      : 766   waiting to be processed: 0   oldest waiting: 0s | VERDICT               : HEALTHY
+first batches after restart: {"batch_id": 307, "files": 431, "rows": 35612, "valid": 35418, "new_events": 35069, "duplicates_logged": 349, "quarantined": 194, "spark_s": 26.13, "postgres_s": 5.57}
+07:37:14 reconcile:
+PASS every file on disk was ingested (none skipped, or removed before it was read)  5049 files
+PASS per-file row accounting (total, valid, quarantined, headers)  5049 files, 406864 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 2074, database 2074
+PASS same set of event_ids  expected 373245, database 373245
+PASS every event identical field by field (first-seen row wins)  373245 events
+PASS duplicate rows logged = valid rows - distinct events  expected 31408, database 31408
+INFO  re-used ids with different content: database 1320, reference 1320 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  2118 minute/category/type cells, 373245 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 11014 vs 11014; revenue GHS 20618980.89 vs 20618980.89
+RESULT: ALL CHECKS PASSED

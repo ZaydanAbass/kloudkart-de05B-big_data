@@ -1,0 +1,41 @@
+CLEAN REBUILD from the feed alone (runbook: 'empty the tables' path). Spark container 2 CPUs / 4 GB. Times UTC, 2026-12-17.
+07:47:48 snapshot BEFORE wipe:
+events               | 376375
+purchases            | 11110
+purchase_revenue_ghs | 20837154.72
+quarantine_rows      | 2090
+duplicate_log_rows   | 31429
+files_audited        | 5089
+events_md5           | 24b120335f921381093bca8537509778
+07:47:53 job and housekeeping stopped
+07:47:54 tables emptied, checkpoint deleted
+07:48:09 moved 4333 files from the archive back into landing; landing now holds 5089
+07:48:10 job started (default settings; MAX_FILES_PER_TRIGGER=500 so the catch-up runs in batches)
+07:56:10 rebuilt: files in landing      : 5089   waiting to be processed: 0   oldest waiting: 0s | events 376375   quarantined rows 2090   scoreboard-vs-events mismatches 0 (must be 0) | VERDICT               : HEALTHY
+rows: total 410031
+spark_s: total 168.49
+postgres_s: total 37.63
+07:56:10 snapshot AFTER rebuild:
+events               | 376375
+purchases            | 11110
+purchase_revenue_ghs | 20837154.72
+quarantine_rows      | 2090
+duplicate_log_rows   | 31429
+files_audited        | 5089
+events_md5           | 24b120335f921381093bca8537509778
+07:56:11 reconcile:
+PASS every file on disk was ingested (none skipped, or removed before it was read)  5089 files
+PASS per-file row accounting (total, valid, quarantined, headers)  5089 files, 410031 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 2090, database 2090
+PASS same set of event_ids  expected 376375, database 376375
+PASS every event identical field by field (first-seen row wins)  376375 events
+PASS duplicate rows logged = valid rows - distinct events  expected 31429, database 31429
+INFO  re-used ids with different content: database 1329, reference 1329 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  2195 minute/category/type cells, 376375 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 11110 vs 11110; revenue GHS 20837154.72 vs 20837154.72
+RESULT: ALL CHECKS PASSED
+
+NOTE (added after the run): PowerShell printed 'file already exists' errors for some of the archive moves. Those files were already in landing, so the move skipped them and left the archive copy behind (archive still holds 50 files). Landing ended with 5089 files = the 5,089 files audited before the wipe, and the reconcile above passed over all of them, so nothing was missing.
+Settings at the end: the job runs with default settings (table scoreboard, 1-minute windows); scoreboard_5m was dropped; the archive loop was stopped for this test.

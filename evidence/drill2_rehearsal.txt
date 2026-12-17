@@ -1,0 +1,42 @@
+DRILL 2 REHEARSAL (self-run; the change is a stand-in: scoreboard in 5-minute windows instead of 1-minute). Spark container 2 CPUs / 4 GB. Times UTC, 2026-12-17.
+07:42:21 live feed started (default pace, 2 min, cohort drill2_rehearsal)
+07:42:45 STEP 1 job stopped (SIGTERM). events|files audited|old scoreboard last update = 373409|5051|2026-12-17 07:42:37.453492+00
+07:42:45 STEP 2 build new scoreboard from the events table (job is stopped):
+CREATE TABLE
+BEGIN
+TRUNCATE TABLE
+INSERT 0 1009
+COMMIT
+       check       |   n    
+-------------------+--------
+ cells_that_differ |      0
+ events_total      | 373409
+ scoreboard_total  | 373409
+(3 rows)
+
+07:42:47 STEP 3 job started with SCOREBOARD_TABLE=scoreboard_5m SCOREBOARD_WINDOW_MINUTES=5, SAME checkpoint (events_v1)
+07:44:53 caught up: files in landing      : 806   waiting to be processed: 0   oldest waiting: 0s | VERDICT               : INCONSISTENT: scoreboard and events disagree (see runbook)
+07:44:53 STEP 4 proof: new scoreboard vs events (read-only check)
+       check       |   n    
+-------------------+--------
+ cells_that_differ |      0
+ events_total      | 376375
+ scoreboard_total  | 376375
+(3 rows)
+
+old scoreboard (frozen since the stop): last update = 2026-12-17 07:42:37.453492+00
+07:44:55 STEP 5 full reconcile against the raw files, new scoreboard:
+PASS every file on disk was ingested (none skipped, or removed before it was read)  5089 files
+PASS per-file row accounting (total, valid, quarantined, headers)  5089 files, 410031 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 2090, database 2090
+PASS same set of event_ids  expected 376375, database 376375
+PASS every event identical field by field (first-seen row wins)  376375 events
+PASS duplicate rows logged = valid rows - distinct events  expected 31429, database 31429
+INFO  re-used ids with different content: database 1329, reference 1329 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  1022 minute/category/type cells, 376375 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 11110 vs 11110; revenue GHS 20837154.72 vs 20837154.72
+RESULT: ALL CHECKS PASSED
+first batches after the switch: {"batch_id": 309, "files": 21, "rows": 1611, "valid": 1604, "new_events": 1593, "duplicates_logged": 11, "quarantined": 7, "spark_s": 13.5, "postgres_s": 0.62}
+first batches after the switch: {"batch_id": 310, "files": 9, "rows": 600, "valid": 599, "new_events": 596, "duplicates_logged": 3, "quarantined": 1, "spark_s": 3.01, "postgres_s": 0.43}
