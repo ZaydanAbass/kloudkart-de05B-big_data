@@ -74,6 +74,14 @@ Before each repeat, run one housekeeping pass and wait 2 minutes (`docker compos
 
 Supplied files (`docker-compose.yml`, `event_generator.py`, `.env.example`, `spark/Dockerfile`) are unchanged.
 
+## Known findings from the repo checker
+
+The submission checker (`lint_repo.py`, 2026-12-17) reported 47 pass, 2 fail, 13 warnings. The two fails are left on purpose:
+- **L1** wants `runbooks/recovery.md`. The lab brief names `runbook.md` and `postmortem.md` at the top level, and the brief takes priority.
+- **G1** flags `events_md5` and `scoreboard_md5` lines in `evidence/clean_rebuild.txt` and `evidence/dup_proof.txt` as keys. They are md5 checksums of table contents, used to prove nothing changed. They are not secrets.
+
+The warnings about the supplied `docker-compose.yml` (published ports, a bind mount, one unescaped variable) are in a file we were told not to change.
+
 ## Tested on
 
 Container Python 3.10, Spark 4.1.3, psycopg 3.3.6 (pinned in `requirements.txt` and `spark/Dockerfile`), ruff 0.17.7. Last full run: clean rebuild from the feed on 2026-12-17, reconcile ALL CHECKS PASSED (`evidence/clean_rebuild.txt`). Results commit: see `git log -1` of the branch merged to main (SHA to be filled in after the merge).
