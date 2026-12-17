@@ -24,6 +24,9 @@ Nana's rule is that a day's purchases must match Finance exactly. Finance books 
 - The scoreboard minute an event belongs to is **recomputed** when the event lands (ADR-002), so a late event corrects an earlier minute instead of being dropped or added to "now".
 - "Late" is a label, not a filter: `v_late_events` lists events that landed more than 2 minutes after they happened, with their lateness and whether they crossed a UTC day. Two minutes is the shortest delay the feed's "late by minutes" events show (2 to 24 minutes **[source]**), so it separates normal 0-25 s stamping from real lateness.
 - The job's one real threshold is the 30-second freshness bar, which concerns how fast a file becomes queryable, not how old its events are.
+- **Why "no watermark" does not cost what it usually costs.** A watermark exists to let Spark forget old windows, because a Spark aggregation otherwise keeps every window's state in memory and in the checkpoint for ever, until the job dies. This job holds **no aggregation state in Spark**: the scoreboard lives in PostgreSQL and is recomputed from `events`, and the checkpoint records only which files have been read. So accepting an event of any age costs one indexed re-count of one cell, not memory.
+- **What a watermark would have dropped, counted:** a 10-minute watermark would have silently discarded 84 events (0.39%) in a 14-minute run (table above). Under this design the number dropped for lateness is **zero**, and the late events are reported instead (`v_late_events`).
+- **The limit I am choosing, stated:** no age limit. What bounds it is the database key (ADR-002) and disk, not a time threshold. If the client later names a cut-off (Finance closing a day), that becomes the threshold and this ADR is revisited (see "What would make me revisit this").
 
 ## Alternatives considered
 
