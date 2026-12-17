@@ -41,7 +41,7 @@ docker compose exec -d spark sh -c "spark-submit /opt/kloudkart/jobs/stream_even
 docker compose exec -d spark sh -c "python3 /opt/kloudkart/jobs/freshness_alert.py >> /opt/kloudkart/checkpoints/logs/alert.log 2>&1"
 docker compose exec -d spark sh -c "python3 /opt/kloudkart/jobs/archive_processed.py >> /opt/kloudkart/checkpoints/logs/archive.log 2>&1"
 ```
-(Make the folder first if it is missing: `New-Item -ItemType Directory -Force checkpoints\logs`.) The first batch after a start is slow (10 to 30 s). Run **one** copy of the job only: two copies would race on the same tables.
+(Make the folder first if it is missing: `New-Item -ItemType Directory -Force checkpoints\logs`.) The first batch after a start is slow (10 to 30 s). Run **one** copy of the job only: two copies would race on the same tables. Check first: if `status.py` says `streaming job running : YES`, do not start another. (During testing a second copy was started by mistake for about 3 minutes; the reconcile afterwards passed, but that is not a guarantee, and ADR-002 lists two jobs at once as a case the design does not cover.)
 
 ## Stop
 
@@ -110,6 +110,20 @@ If the change alters how **rows are cleaned** (event-type mapping, price rules),
 | The source files are gone from `landing` and `archive` | The checkpoint cannot bring them back. Deleting it changes nothing. Events already in PostgreSQL stay. |
 | To fix a crash (Drill 1) | **No need.** Recovery uses the checkpoint. |
 
+## Quarantine: who looks, and when
+
+Rows the job cannot trust (cut-off lines, missing ids, unreadable times, unknown event types or categories) are kept in `quarantine` with their raw text and a reason. A table nobody reads is only a slower way of dropping rows, so:
+
+- **Who:** the data engineer on duty (the same person who receives the freshness alert).
+- **When:** once each working day, and any time the alert emails mention bad rows.
+- **What to run** (from the project folder; the password comes from `.env`):
+  ```
+  "SELECT reason, count(*) FROM quarantine GROUP BY reason ORDER BY 2 DESC;" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+  ```
+- **What is normal:** about 0.5% of rows (2,090 of 410,031 in the clean rebuild, `evidence/clean_rebuild.txt`). The split by reason is in the query above; compare against it rather than a number from memory.
+- **When to act (a starting point I chose, to be confirmed with the client):** a reason that suddenly dominates, or the total passing about 2% of a day's rows. That is a finding about the feed, not something the job fixes. Tell the web team which reason and which `source_file` values, from the same table.
+- **Never delete from `quarantine` to make a check pass**; the reconcile script counts these rows.
+
 ## Housekeeping and re-sending files
 
 - Processed files move to `checkpoints/archive` (never deleted); the newest 100 stay in `landing`. A file moves only after the database has committed it.
@@ -122,5 +136,5 @@ If the change alters how **rows are cleaned** (event-type mapping, price rules),
 - Everything (job, alert, housekeeping) runs in one container: if the container dies, nobody is emailed. Check `status.py` after any machine restart.
 - Nothing restarts a dead job by itself.
 - The alert and the Mailpit inbox are local; a real mail relay is not set up.
-- 30 seconds holds up to about 1,200 events per second on 2 CPUs and 4 GB, and only while the landing folder stays small.
+- 30 seconds holds up to about 300 events per second on 2 CPUs and 4 GB (600 is borderline, 1,200 fails), and only while the landing folder stays small.
 - Who to call: the data engineer for the job and the tables, the web team for a feed that stopped.

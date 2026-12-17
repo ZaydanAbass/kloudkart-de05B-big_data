@@ -7,3 +7,11 @@ single process, one core: 3,435 rows/s overall (4,791 rows/s cleaning only)
 files 4333  rows 348456  new events 316196  files per transaction 10
 clean 31.78s  database 8.02s  total 39.82s
 single process, one core: 8,750 rows/s overall (10,965 rows/s cleaning only)
+
+---
+Repeat on 2026-12-17 (same 4,333 files, same container, Spark job idle but running), now also recording peak memory:
+
+files per transaction 1 : 3,111 rows/s overall (4,272 cleaning only), peak memory of the process 36 MiB
+files per transaction 10: 8,257 rows/s overall (10,463 cleaning only), peak memory of the process 36 MiB
+
+The two runs agree to within about 10% (3,435 and 8,750 earlier). The memory figure is the Python process only (not the PostgreSQL server). The end-to-end freshness of the simple design as a running service was still not measured.

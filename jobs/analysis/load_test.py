@@ -35,6 +35,11 @@ ap.add_argument(
     default="loadtest_archive",
     help="processed files of each step are moved here so the folder the job watches stays small",
 )
+ap.add_argument(
+    "--flash-sale",
+    action="store_true",
+    help="pass the generator's own --flash-sale flag (it roughly doubles the traffic) on top of --rates",
+)
 a = ap.parse_args()
 
 
@@ -79,7 +84,8 @@ for rate in [float(x) for x in a.rates.split(",")]:
             str(a.minutes),
             "--rate",
             str(rate),
-        ],
+        ]
+        + (["--flash-sale"] if a.flash_sale else []),
         capture_output=True,
         text=True,
     )

@@ -22,6 +22,14 @@ Spark can run a micro-batch twice after a failure, so the sink has to cope with 
 3. **Quarantine and audit:** quarantine is keyed by the row's own content (hash plus n-th identical line), so a re-sent bad row is stored once; the audit row is keyed by file name.
 4. All of it happens in one transaction per batch (ADR-001).
 
+### What protects against what
+
+| Situation | What stops a double count | Why this one and not the other |
+|---|---|---|
+| The same batch run twice after a crash | One transaction per batch, plus every step being safe to repeat | New events are already present, so nothing is inserted and the recomputed scoreboard is unchanged |
+| The same data re-sent as new files (re-upload, replay) | The primary key on `event_id` | New files get new batch ids, so only the key can recognise the data |
+| The same id with different content | First row wins; the other is logged with `same_payload` false | Overwriting would destroy a real event |
+
 ## Alternatives considered
 
 ### Alternative A: Spark `dropDuplicates` on `event_id` with a watermark
@@ -31,9 +39,20 @@ Spark can run a micro-batch twice after a failure, so the sink has to cope with 
 ### Alternative B: upsert (`ON CONFLICT DO UPDATE`), latest row wins
 - **Rejected (measured):** 11 of 4,696 rows in run 1, and 151 across the replayed run, re-use an old id with different content. Latest-wins would overwrite those real events with unrelated rows.
 
-### Alternative C: incremental scoreboard (`count = count + n`)
+### Alternative C: incremental scoreboard from the batch (`count = count + n`)
 - **Attractive:** cheaper per batch.
-- **Rejected:** a replayed batch adds its counts again. Safe only if every batch is applied exactly once, which no layer here can promise after a crash.
+- **Rejected:** a replayed batch adds its counts again. Safe only if every batch is applied exactly once, which no layer here can promise after a crash. (The raw table still reconciles while the scoreboard doubles, which is the worst kind of failure: nothing errors and the number being watched is wrong.)
+
+### Alternative D: move the scoreboard by only the rows that were really inserted (`INSERT ... ON CONFLICT DO NOTHING RETURNING`, then add those counts)
+- **Attractive:** this is the strongest alternative. It is correct under a re-upload and a replay, because duplicates insert nothing and so add nothing. It is cheaper per batch than re-counting.
+- **Rejected, narrowly:** both designs are correct; I chose recomputation for two reasons. (1) It **heals itself**: if a scoreboard cell is ever wrong (a bug, a manual edit, a half-applied change), the next batch that touches it corrects it, whereas a running total keeps the error for ever. (2) Drill 2 (a change to the scoreboard's shape) becomes a rebuild with the same SQL (`jobs/sql/scoreboard_rebuild.sql`) instead of a second, separate code path.
+- **What I did not measure:** the per-batch speed difference between the two. I only measured the recompute (0.03-0.33 s of PostgreSQL time per batch in normal runs, 2.4 s in the largest batch of 63,273 rows), which was never the bottleneck.
+
+### Alternative E: a batch sentinel (record each Spark batch id and skip a batch already applied)
+- **What it protects against:** the same batch handed to the job twice after a crash.
+- **Not used, and why that is safe:** every step of a batch is already safe to repeat (the key skips known events, the scoreboard is recomputed to absolute counts, the audit row is keyed by file). A replayed batch therefore changes nothing, which the hard-kill proof below shows. A sentinel would add one more table to keep in step.
+- **What it would not have protected against anyway:** a re-upload. That is new files, so Spark gives it new batch ids; only the event key stops it. This is why the key is the guarantee and anything batch-based is not.
+- **What it costs not to have one:** there is no record "batch N was applied"; the nearest record is `ingest_audit` (one row per file, `committed_at`). A replayed batch does its work again (a few milliseconds of database time) instead of being skipped at the start.
 
 ## Consequences
 
@@ -52,7 +71,7 @@ Measured on the 2 CPU / 4 GB Spark container, trigger 5 s.
 | Late, out-of-order file | file `events_000001` landing last, stamped 3 hours back: 12 new events (6 purchases, GHS 600.00) plus 4 copies of existing rows | events +12, purchases +6, revenue +600.00, duplicates +4, 12 new scoreboard cells for the old minutes: exactly the predicted effect; reconciliation passes |
 | Hard kill and restart | SIGKILL of the job at 20:35:05 while a fresh feed (135 files) was landing, restart at 20:35:27 | reconciliation over 766 files and 60,104 rows passes: every event identical to the files, scoreboard identical, revenue matches |
 
-Limit of the crash proof: the logs do not show whether a batch was in flight at the instant of the kill. The transaction design guarantees the answer either way; the instructor's drill is the second test of it.
+Limit of the first crash proof above: the logs do not show whether a batch was in flight at the instant of the kill. A second rehearsal closes that gap (`evidence/drill1_midbatch_rehearsal.txt`): the kill was sent only when the checkpoint showed batch 23 planned but not committed; the database was unchanged by the killed batch, the restart ran batch 23 again (204 files, 16,580 new events), and the reconcile passed over 7,020 files. The case where the database had committed but Spark's own note was missing is covered by the same design (a replayed batch inserts nothing new) but was not captured as evidence.
 
 One reconciliation failure on the way: after the late file, four events showed a different `source_file` because the reference picked the file with the lower name. The database (first to arrive) was right; the reference was changed to follow arrival order. No data differed.
 
