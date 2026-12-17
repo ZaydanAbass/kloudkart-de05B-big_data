@@ -6,7 +6,8 @@ A streaming job that reads the web team's event files as they land, cleans them,
 
 Spark container 2 CPUs / 4 GB, Windows bind mounts, one machine.
 
-- **The 30-second promise holds at the normal feed (25 events/s), at 3× (75/s) and at 3× plus a flash sale (150/s):** 0 files over 30 s in every normal-volume run. The median is about 5 to 9 s and the worst file about 13 s at the normal feed.
+- **Main stress case, 3× plus a flash sale on top (150 events/s):** the 30-second bar held in 4 of 4 runs, median 7.5 to 9.3 s, slowest file 13.8 s. It also holds at the normal feed (25/s) and at 3× (75/s): 0 files over 30 s in every one of those runs. At the normal feed the median is about 5 to 9 s and the worst file about 13 s.
+- **The generator's own `--flash-sale` flag** (an extra check) does not raise the rate when `--rate` is set; it makes bigger files. Three runs held the bar, one with only 2 s to spare.
 - **It holds up to about 300 events/s, is borderline at 600 and fails at 1,200** (three repeats each). One run of the flash-sale flag came within 2 s of the bar.
 - **Spark is not justified on volume alone** (ADR-004): a plain Python process on one core handled 3,100 to 8,700 rows/s using about 36 MiB, against Spark's 1.2 to 1.5 GiB.
 - **Nothing is counted twice** and nothing is lost: re-sent files, late files, a kill between batches and a kill mid-batch all reconcile exactly.
