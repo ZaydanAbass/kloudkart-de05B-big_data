@@ -24,3 +24,15 @@ The script's own "within bar" column uses p95; for this report a run counts as h
 - Because three runs agree, the repeats are the better evidence. The ladder's "held, barely" at 1,200/s should not be relied on.
 - Conclusion for the report: the 30 s bar holds to about 300 events/s on this machine, is borderline at 600, and fails at 1,200.
 - Not repeated: 25, 75, 150, 2,400 events/s.
+
+## Added later the same day: 150 events/s (3x plus a flash sale, doubled by hand)
+
+Three runs, same method (job warm, folder cut to 150 files, 130 s wait, new cohort each). Run by the user from the terminal; results in `load_test_150_repeat_h1..h3.md`.
+
+| Run | Rows | p50 s | p95 s | Max s | Bar |
+|---|---|---|---|---|---|
+| h1 | 9,058 | 9.3 | 12.8 | 13.75 | held |
+| h2 | 9,040 | 9.2 | 12.3 | 13.48 | held |
+| h3 | 9,085 | 9.1 | 12.5 | 13.56 | held |
+
+The ladder's single 150/s run gave p50 7.5 s and max 10.7 s. The three repeats agree closely with each other (max 13.5-13.8 s) and sit above it, as with the other repeats. The generator reached the target rate in every run (achieved 150/s).
