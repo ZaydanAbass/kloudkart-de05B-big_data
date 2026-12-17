@@ -2,6 +2,17 @@
 
 A streaming job that reads the web team's event files as they land, cleans them, and keeps a database table and a live scoreboard up to date within 30 seconds. Built for Nana Adjei.
 
+## What we found (details and limits in the linked files)
+
+Spark container 2 CPUs / 4 GB, Windows bind mounts, one machine.
+
+- **The 30-second promise holds at the normal feed (25 events/s), at 3× (75/s) and at 3× plus a flash sale (150/s):** 0 files over 30 s in every normal-volume run. The median is about 5 to 9 s and the worst file about 13 s at the normal feed.
+- **It holds up to about 300 events/s, is borderline at 600 and fails at 1,200** (three repeats each). One run of the flash-sale flag came within 2 s of the bar.
+- **Spark is not justified on volume alone** (ADR-004): a plain Python process on one core handled 3,100 to 8,700 rows/s using about 36 MiB, against Spark's 1.2 to 1.5 GiB.
+- **Nothing is counted twice** and nothing is lost: re-sent files, late files, a kill between batches and a kill mid-batch all reconcile exactly.
+- **Not proven:** why repeat runs are slower than the first single ladder run; the bind-mount cost end to end; the simple design's freshness as a running service. See `latency_report.md` ("How much to trust these numbers").
+- **Skipped:** the optional Kafka stretch task.
+
 ## Where to start
 
 | Question | File |
@@ -25,11 +36,27 @@ A streaming job that reads the web team's event files as they land, cleans them,
 
 Container limits are the supplied ones (Spark: 2 CPUs / 4 GB). Every speed number in the reports states them.
 
+## Reproducing the speed tests
+
+Run from the project folder with the stack and the job running. Each run uses a new cohort, so it brings new events.
+
+```powershell
+# one step of the load test (rate in events/s, one minute); add --flash-sale for the generator's own flag
+python jobs/analysis/load_test.py --tag t1 --rates 300 --minutes 1 --out evidence/load_test_300_repeat_t1.md
+python jobs/analysis/load_test.py --tag f1 --rates 75 --minutes 1 --flash-sale --out evidence/load_test_75_flashsale_f1.md
+# plain-Python comparison on files already landed (inside the container)
+docker compose exec spark python3 /opt/kloudkart/jobs/analysis/simple_design_bench.py /opt/kloudkart/checkpoints/bench_files 10
+```
+
+Before each repeat, run one housekeeping pass and wait 2 minutes (`docker compose exec spark python3 /opt/kloudkart/jobs/archive_processed.py --once`), so the folder is the same size each time. Results are summarised in `evidence/load_test_repeats.md`, `evidence/warm_repeats.md` and `evidence/flash_sale_runs.md`.
+
 ## Things that surprised us
 
 - Re-running the generator with the same cohort re-sends the **same event ids** with new timestamps. It is not new data. See `evidence/generator_rerun_same_ids.txt`.
 - Emptying `landing/` restarts the generator's file numbers at 1.
 - Only run the full check (`jobs/analysis/reconcile.py`) when `jobs/status.py` shows nothing waiting; otherwise it races the job.
+- The housekeeping log may show `"failed": 50`. These are 50 files from the clean-rebuild test whose names already exist in the archive, so they cannot be moved. They are harmless (the archive holds the same files) and are documented in `improvement.md`.
+- Run one copy of the job only; two copies race on the same tables (`runbook.md`).
 
 ## Layout
 
