@@ -1,0 +1,13 @@
+﻿-[ RECORD 1 ]------------+------------------------------
+files_in_drill_feed      | 437
+files_over_30s           | 431
+first_late_file_landed   | 2026-12-17 07:33:50.095+00
+last_late_file_committed | 2026-12-17 07:37:13.007746+00
+worst_latency_s          | 202.90
+avg_late_latency_s       | 158.3
+
+-[ RECORD 1 ]---------------+------------------------------
+recovery_batch_commit_start | 2026-12-17 07:37:12.999357+00
+recovery_batch_commit_end   | 2026-12-17 07:37:13.007746+00
+files                       | 431
+

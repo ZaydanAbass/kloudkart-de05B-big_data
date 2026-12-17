@@ -1,0 +1,17 @@
+﻿=== A: about 850 files in the landing folder, no housekeeping, 25 events/s (since 2026-12-16T21:14:10.5048334Z) ===
+ files | rows | p50_s | p95_s | max_s 
+-------+------+-------+-------+-------
+    50 | 3871 |  12.0 |  15.6 | 16.80
+(1 row)
+
+=== B: after archive_processed.py (keeps newest 100, moves committed files older than 120 s) ===
+{"t": "21:18:07", "in_folder": 102, "moved": 748, "kept_uncommitted": 2}
+files in landing: 102   in archive: 748
+--- B result: about 100-150 files in the folder, same feed pace (since 2026-12-16T21:18:07.8168167Z) ---
+ files | rows | p50_s | p95_s | max_s 
+-------+------+-------+-------+-------
+    50 | 3900 |   7.7 |   9.9 | 10.19
+(1 row)
+
+Measured on: Spark container 2 CPUs / 4 GB, trigger 5 s, Windows bind mounts. Feed: --minutes 2.5 at the default pace (about 25 events/s), new cohort each (hk_a, hk_b). Reconcile must still pass:
+Reconcile after housekeeping (landing + archive): see evidence/reconcile_after_housekeeping.txt

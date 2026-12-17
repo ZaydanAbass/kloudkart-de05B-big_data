@@ -11,6 +11,7 @@ from the PG* environment variables. Exit code 1 if anything differs.
 from __future__ import annotations
 
 import collections
+import datetime as dt
 import hashlib
 import os
 import sys
@@ -20,7 +21,9 @@ import psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import feed_rules as fr  # noqa: E402
 
-landing = sys.argv[1]
+SB_TABLE = os.environ.get("SCOREBOARD_TABLE", "scoreboard")  # which scoreboard to check
+SB_MINUTES = int(os.environ.get("SCOREBOARD_WINDOW_MINUTES", "1"))
+folders = sys.argv[1:]  # the landing folder, plus any archive folders processed files were moved to
 fails = []
 
 
@@ -49,13 +52,25 @@ with psycopg.connect() as conn:
     db_dups = conn.execute("SELECT count(*), count(*) FILTER (WHERE NOT same_payload) FROM event_duplicates").fetchone()
     db_score = {
         (r[0], r[1], r[2]): r[3]
-        for r in conn.execute("SELECT window_start, category, event_type, event_count FROM scoreboard")
+        for r in conn.execute(f"SELECT window_start, category, event_type, event_count FROM {SB_TABLE}")
     }
-    mismatch_view = conn.execute("SELECT count(*) FROM v_scoreboard_vs_events").fetchone()[0]
+    mismatch_view = (
+        conn.execute("SELECT count(*) FROM v_scoreboard_vs_events").fetchone()[0] if SB_TABLE == "scoreboard" else 0
+    )
+
+on_disk = {n for d in folders for n in os.listdir(d) if n.startswith("events_") and n.endswith(".csv")}
+missing = sorted(on_disk - set(audit))
+check(
+    "every file on disk was ingested (none skipped, or removed before it was read)",
+    not missing,
+    f"{len(missing)} not in ingest_audit, e.g. {missing[:3]}" if missing else f"{len(on_disk)} files",
+)
 
 exp_audit, exp_quar, valid = {}, {}, []
 for name in sorted(audit):
-    path = os.path.join(landing, name)
+    path = next((p for p in (os.path.join(d, name) for d in folders) if os.path.exists(p)), None)
+    if path is None:
+        raise SystemExit(f"file {name} is in ingest_audit but not in any of {folders}")
     seen = collections.Counter()
     tot = val = qn = 0
     hdr = 0
@@ -156,7 +171,9 @@ print(
 
 exp_score = collections.Counter()
 for eid, (name, e) in first.items():
-    m = e["event_time"].replace(second=0, microsecond=0)
+    step = SB_MINUTES * 60  # same bins as PostgreSQL date_bin with origin 2000-01-01 00:00 UTC
+    secs = int(e["event_time"].timestamp()) - 946684800
+    m = dt.datetime.fromtimestamp(946684800 + (secs // step) * step, dt.timezone.utc)  # noqa: UP017
     exp_score[(m, e["category"], e["event_type"])] += 1
 check(
     "scoreboard identical to counts recomputed from the files",

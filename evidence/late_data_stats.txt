@@ -1,0 +1,10 @@
+﻿ events_in_main_run | late_over_2min | late_over_30min | late_over_2h | crosses_utc_day | late_purchases | max_lateness_hours 
+--------------------+----------------+-----------------+--------------+-----------------+----------------+--------------------
+              21628 |            759 |              84 |           84 |              28 |             20 |               30.0
+(1 row)
+
+ scoreboard_minutes_older_than_1h_updated_after_first_write 
+------------------------------------------------------------
+                                                         99
+(1 row)
+

@@ -1,0 +1,4 @@
+﻿resourcesmodule5b-mailpit-1 cpu=0.00% mem=8.719MiB / 256MiB
+resourcesmodule5b-spark-1 cpu=14.60% mem=1.483GiB / 4GiB
+kloudkart_analytics cpu=0.03% mem=84.49MiB / 15.56GiB
+resourcesmodule05a-spark-1 cpu=0.00% mem=627MiB / 6GiB

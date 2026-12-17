@@ -1,0 +1,8 @@
+﻿messages in Mailpit: 2
+2026-12-16T20:24:11.782Z | [FIRING] Kloud Kart live numbers: stale | data-oncall@localhost
+    oldest unprocessed file events_000166_20261216T202320.csv is 52s old (18 file(s) waiting; threshold 30s)
+ 
+ Live numbers are late. First response (data on-call): check the streaming job is running and processing (runbook.md, 'Freshness alert fired'); do not re
+2026-12-16T20:27:14.99Z | [RESOLVED] Kloud Kart live numbers: stale | data-oncall@localhost
+    Back to normal after 3.1 min.
+ oldest unprocessed file events_000243_20261216T202712.csv is 3s old (1 file(s) waiting; threshold 30s)

@@ -1,0 +1,11 @@
+﻿PASS per-file row accounting (total, valid, quarantined, headers)  4431 files, 356055 data rows
+PASS rows_total = valid + quarantined for every file
+PASS quarantine rows identical (row content, reason)  expected 1804, database 1804
+PASS same set of event_ids  expected 323656, database 323656
+PASS every event identical field by field (first-seen row wins)  323656 events
+PASS duplicate rows logged = valid rows - distinct events  expected 30458, database 30458
+INFO  re-used ids with different content: database 1137, reference 1137 (reference compares to the first row in file order, the database to the stored row)
+PASS scoreboard identical to counts recomputed from the files  1616 minute/category/type cells, 323656 events
+PASS scoreboard totals = events totals per type (v_scoreboard_vs_events empty)
+PASS purchase count and revenue match  purchases 9548 vs 9548; revenue GHS 18251112.95 vs 18251112.95
+RESULT: ALL CHECKS PASSED

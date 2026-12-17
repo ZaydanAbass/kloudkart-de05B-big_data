@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 
 import psycopg
@@ -219,13 +220,21 @@ FROM stg_quarantine ORDER BY line_hash, occurrence, source_file
 ON CONFLICT DO NOTHING"""
 
 # absolute recompute of every minute the batch touched; idempotent by construction
-SQL_SCOREBOARD = """
-INSERT INTO scoreboard (window_start, category, event_type, event_count, updated_at)
-SELECT k.event_minute, k.category, k.event_type, count(*), clock_timestamp()
-FROM (SELECT DISTINCT event_minute, category, event_type FROM stg_events) k
-JOIN events e ON e.event_minute = k.event_minute AND e.category = k.category
-             AND e.event_type = k.event_type
-GROUP BY k.event_minute, k.category, k.event_type
+# Scoreboard target and window are settings (defaults: table "scoreboard", 1-minute windows),
+# so an aggregation change can be shipped as a new table without editing code (runbook, Drill 2).
+SB_TABLE = os.environ.get("SCOREBOARD_TABLE", "scoreboard")
+SB_MINUTES = int(os.environ.get("SCOREBOARD_WINDOW_MINUTES", "1"))
+if not re.fullmatch(r"[a-z_][a-z0-9_]*", SB_TABLE) or SB_MINUTES < 1:
+    raise SystemExit("SCOREBOARD_TABLE must be a plain lower-case identifier and the window at least 1 minute")
+_BIN = f"date_bin(make_interval(mins => {SB_MINUTES}), %s, timestamptz '2000-01-01')"
+# absolute recompute of every window the batch touched; idempotent by construction
+SQL_SCOREBOARD = f"""
+INSERT INTO {SB_TABLE} (window_start, category, event_type, event_count, updated_at)
+SELECT k.w, k.category, k.event_type, count(*), clock_timestamp()
+FROM (SELECT DISTINCT {_BIN % "event_time"} AS w, category, event_type FROM stg_events) k
+JOIN events e ON e.event_time >= k.w AND e.event_time < k.w + make_interval(mins => {SB_MINUTES})
+             AND e.category = k.category AND e.event_type = k.event_type
+GROUP BY k.w, k.category, k.event_type
 ON CONFLICT (window_start, category, event_type)
 DO UPDATE SET event_count = EXCLUDED.event_count, updated_at = EXCLUDED.updated_at"""
 

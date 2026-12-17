@@ -1,0 +1,10 @@
+﻿tag c, 1 min per step, bar 30s
+asked 25/s  achieved 25/s  files 21  rows 1547  p50 6.9s p95 8.8s max 9.00s  drain wait 6s  drained=True  within bar=True
+asked 75/s  achieved 75/s  files 56  rows 4521  p50 7.1s p95 9.8s max 10.36s  drain wait 5s  drained=True  within bar=True
+asked 150/s  achieved 150/s  files 114  rows 9056  p50 7.5s p95 10.1s max 10.68s  drain wait 11s  drained=True  within bar=True
+asked 300/s  achieved 300/s  files 218  rows 18078  p50 8.2s p95 11.0s max 11.99s  drain wait 11s  drained=True  within bar=True
+asked 600/s  achieved 600/s  files 458  rows 36004  p50 11.4s p95 16.0s max 17.45s  drain wait 11s  drained=True  within bar=True
+asked 1200/s  achieved 1200/s  files 870  rows 72059  p50 18.3s p95 26.3s max 29.07s  drain wait 22s  drained=True  within bar=True
+asked 2400/s  achieved 2400/s  files 1790  rows 144045  p50 42.5s p95 62.8s max 65.81s  drain wait 55s  drained=True  within bar=False
+stopping: freshness bar broken, job did not drain, or generator below 90% of target
+written evidence/load_test_results.md
