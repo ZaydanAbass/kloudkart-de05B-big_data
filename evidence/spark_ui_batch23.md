@@ -26,3 +26,9 @@ Spill (memory and disk): **0** in every stage.
 - A warm-run median (only one cold batch is shown).
 - Anything for the live trickle (about 25 events/s), where batches are small.
 - A comparison with a Docker volume.
+
+## Addendum: the Structured Streaming tab (`spark_ui_batch23_streaming.png`)
+
+The query started at 10:07:25 and had run 11 min 16 s; status RUNNING, latest batch 23, average processing rate 470.86 rows/s. 16,823 rows at that rate is about **36 s for the whole batch**. This fits the other timestamps: the file listing started 10:07:32 and the batch committed at 10:08:07.
+
+So the whole batch (about 36 s) is longer than the 23 s SQL query in the SQL tab and than the 21 s (16.5 s Spark plus 4.14 s database) in the job's own log. Both of those start after the 204 files have been listed. **The job's log timers therefore undercount a large batch; they do not include the listing.** The headline latency (file landed to rows queryable, from `ingest_audit`) is unaffected, because it is measured end to end. The split of time between Spark and PostgreSQL in earlier reports covers only the part inside the batch function, and ADR-004 now says so.
