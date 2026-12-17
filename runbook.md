@@ -41,7 +41,7 @@ docker compose exec -d spark sh -c "spark-submit /opt/kloudkart/jobs/stream_even
 docker compose exec -d spark sh -c "python3 /opt/kloudkart/jobs/freshness_alert.py >> /opt/kloudkart/checkpoints/logs/alert.log 2>&1"
 docker compose exec -d spark sh -c "python3 /opt/kloudkart/jobs/archive_processed.py >> /opt/kloudkart/checkpoints/logs/archive.log 2>&1"
 ```
-(Make the folder first if it is missing: `New-Item -ItemType Directory -Force checkpoints\logs`.) The first batch after a start is slow (10 to 30 s). Run **one** copy of the job only: two copies would race on the same tables.
+(Make the folder first if it is missing: `New-Item -ItemType Directory -Force checkpoints\logs`.) The first batch after a start is slow (10 to 30 s). Run **one** copy of the job only: two copies would race on the same tables. Check first: if `status.py` says `streaming job running : YES`, do not start another. (During testing a second copy was started by mistake for about 3 minutes; the reconcile afterwards passed, but that is not a guarantee, and ADR-002 lists two jobs at once as a case the design does not cover.)
 
 ## Stop
 

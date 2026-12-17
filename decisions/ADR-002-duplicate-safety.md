@@ -71,7 +71,7 @@ Measured on the 2 CPU / 4 GB Spark container, trigger 5 s.
 | Late, out-of-order file | file `events_000001` landing last, stamped 3 hours back: 12 new events (6 purchases, GHS 600.00) plus 4 copies of existing rows | events +12, purchases +6, revenue +600.00, duplicates +4, 12 new scoreboard cells for the old minutes: exactly the predicted effect; reconciliation passes |
 | Hard kill and restart | SIGKILL of the job at 20:35:05 while a fresh feed (135 files) was landing, restart at 20:35:27 | reconciliation over 766 files and 60,104 rows passes: every event identical to the files, scoreboard identical, revenue matches |
 
-Limit of the crash proof: the logs do not show whether a batch was in flight at the instant of the kill. The transaction design guarantees the answer either way; the instructor's drill is the second test of it.
+Limit of the first crash proof above: the logs do not show whether a batch was in flight at the instant of the kill. A second rehearsal closes that gap (`evidence/drill1_midbatch_rehearsal.txt`): the kill was sent only when the checkpoint showed batch 23 planned but not committed; the database was unchanged by the killed batch, the restart ran batch 23 again (204 files, 16,580 new events), and the reconcile passed over 7,020 files. The case where the database had committed but Spark's own note was missing is covered by the same design (a replayed batch inserts nothing new) but was not captured as evidence.
 
 One reconciliation failure on the way: after the late file, four events showed a different `source_file` because the reference picked the file with the lower name. The database (first to arrive) was right; the reference was changed to follow arrival order. No data differed.
 
