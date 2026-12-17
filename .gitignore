@@ -1,0 +1,23 @@
+# Secrets: the only place a password may live is your own .env
+.env
+.env.*
+!.env.example
+
+# The feed and Spark's checkpoints are generated at run time, never committed
+landing/
+checkpoints/
+
+# Python / Jupyter noise
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# The AI-use log is sent to the facilitator directly, not committed
+AI_USE_LOG.md
+
+# Anything that could carry a secret or client data out of a container
+*.log.tmp

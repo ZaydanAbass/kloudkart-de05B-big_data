@@ -1,0 +1,25 @@
+﻿files: 60
+files without header line: 2  files with extra ab_variant column: 0
+data rows: 4718
+valid rows: 4696   quarantined rows: 22   check sum: 4718
+quarantine reasons: {'truncated_row': 10, 'bad_event_time': 12}
+raw event_type spellings: {'view': 2010, 'product_view': 684, 'View': 662, 'PAGE_VIEW': 637, 'add_to_cart': 354, 'cart_add': 126, 'AddToCart': 107, 'purchase': 64, 'PURCHASE': 23, 'checkout': 21, 'Purchase': 20}
+raw category spellings (non-canonical only): {'fashion': 9, 'phones & accessories': 8, 'Phones and accessories': 3, 'PHONES AND ACCESSORIES': 4, 'Groceries ': 2}
+raw currency: {'GHS': 4657, 'GHp': 51}
+raw time formats: {'plain': 3750, 'epoch_ms': 253, 'iso_t_offset': 617, 'dmy_minute': 79, 'unparseable': 9}
+flag counts (valid rows): {'price_from_pesewas': 51, 'session_id_missing': 32, 'quantity_not_positive': 31, 'category_respelled': 26, 'product_id_missing': 24, 'price_unusable': 20, 'price_had_thousands_separator': 8, 'price_had_currency_text': 6, 'city_suffix_removed': 4}
+distinct event_ids (valid): 4659  repeated ids: 36  extra rows: 37
+extra rows: same file identical=26  same file different content=0  other file identical=0  other file DIFFERENT content=11
+deduplicated events by type: {'view': 3951, 'add_to_cart': 582, 'purchase': 126}
+purchase rows (all valid rows): 127   after dedup: 126
+purchase revenue GHS, all rows incl. duplicates: 291416.93
+purchase revenue GHS, deduplicated (correct): 288714.25
+purchases priced in pesewas: 1  revenue if read as cedis: 38690.00  correct: 386.90
+purchases with unusable price or quantity (counted, revenue unknown): 2
+purchase rows by spelling: exactly 'purchase' 64, any case of 'purchase' 107, 'checkout' 21, total 128
+quarantined rows by reason and event type: {('truncated_row', 'view'): 6, ('bad_event_time', 'view'): 11, ('truncated_row', 'unknown (cut before event_type)'): 4, ('bad_event_time', 'purchase'): 1}
+landing minus event time: {'0-60s': 4506, '1-30 min': 167, 'over 2 h': 23}
+purchase rows landing more than 60 s after their event time: 4
+events whose UTC calendar day differs from the day the file landed: 5
+customer_id blank on valid rows: 1997  of which view: 1696  purchase: 50
+product_id not in 9001-9026: 10

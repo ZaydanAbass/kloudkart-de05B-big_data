@@ -1,0 +1,7 @@
+# Style for the code written for this lab. The supplied event generator is never linted or reformatted.
+line-length = 120
+target-version = "py313"
+extend-exclude = ["event_generator.py"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
