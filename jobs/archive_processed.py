@@ -55,14 +55,20 @@ def one_pass() -> dict:
     with psycopg.connect(connect_timeout=5) as conn:
         done = {r[0] for r in conn.execute("SELECT source_file FROM ingest_audit")}
     os.makedirs(ARCHIVE, exist_ok=True)
-    moved = skipped = 0
+    moved = skipped = failed = 0
     for _, name in candidates:
         if name not in done:
             skipped += 1
             continue
-        shutil.move(os.path.join(LANDING, name), os.path.join(ARCHIVE, name))
-        moved += 1
-    return {"in_folder": len(files) - moved, "moved": moved, "kept_uncommitted": skipped}
+        try:
+            shutil.move(os.path.join(LANDING, name), os.path.join(ARCHIVE, name))
+            moved += 1
+        except OSError:
+            # One file that cannot be moved (for example, a file of the same name is
+            # already in the archive) must not stop the rest of the pass. It stays
+            # in the landing folder and is counted so someone can look.
+            failed += 1
+    return {"in_folder": len(files) - moved, "moved": moved, "kept_uncommitted": skipped, "failed": failed}
 
 
 def main():
