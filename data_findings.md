@@ -16,7 +16,7 @@ One run is a sample. Rates on a 3-minute sample (about 4,700 rows, 127 purchases
 
 4,718 = 22 + 37 + 4,659. Nothing is dropped silently: every row is an event, a counted duplicate, or a quarantined row.
 
-## Problems, ranked by danger to revenue
+## Findings: problems, ranked by danger to revenue
 
 | # | Problem | How detected | Size in run 1 | Effect on Nana's numbers if uncaught | Handling in pipeline |
 |---|---|---|---|---|---|
@@ -41,7 +41,7 @@ One run is a sample. Rates on a 3-minute sample (about 4,700 rows, 127 purchases
 - Files published by copy instead of rename (about 2%): a reader could see a half-written file, and Spark reads each file once, so rows missing from such a read are not read again. A cut-off last row would be quarantined, but whole missing rows would not be noticed. This is a **residual risk not closed in this lab**; it can only be detected by comparing file row counts with the web team.
 - `.partial` temporary files: hidden (leading dot); Spark's file source skips them.
 
-## Things that look wrong but are not
+## Looked wrong, but is not (things that look wrong but are not)
 
 | Observation | Count | Why it is valid |
 |---|---|---|
@@ -50,11 +50,11 @@ One run is a sample. Rates on a 3-minute sample (about 4,700 rows, 127 purchases
 | Event time before file landing time | 4,506 rows within 60 s | Normal: events are stamped up to 25 s before the batch is written |
 | Files arriving out of numeric order / repeated customers and sessions | n/a | Normal feed behaviour |
 
-## Effect in one line
+## Summary: effect in one line
 
 Left uncaught, run 1 would have shown purchases up to **+13.3% in revenue from a single pesewa row**, **about 50% too few purchases** from exact-match spelling, **one duplicate purchase** per three minutes, and a latest-row-wins upsert that **rewrites real purchases with unrelated rows**. The pipeline reduces each to a counted, listed case.
 
-## Open questions for the web team and Finance (not verifiable from the feed)
+## Could not verify: open questions for the web team and Finance (not verifiable from the feed)
 
 1. Does `checkout` mean a completed purchase? (#4)
 2. Are `GHp` prices always pesewas, and are quantity 0 / negative rows refunds? Treated here as bad data, flagged, excluded from revenue.
