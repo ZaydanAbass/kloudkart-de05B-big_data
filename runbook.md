@@ -110,6 +110,20 @@ If the change alters how **rows are cleaned** (event-type mapping, price rules),
 | The source files are gone from `landing` and `archive` | The checkpoint cannot bring them back. Deleting it changes nothing. Events already in PostgreSQL stay. |
 | To fix a crash (Drill 1) | **No need.** Recovery uses the checkpoint. |
 
+## Quarantine: who looks, and when
+
+Rows the job cannot trust (cut-off lines, missing ids, unreadable times, unknown event types or categories) are kept in `quarantine` with their raw text and a reason. A table nobody reads is only a slower way of dropping rows, so:
+
+- **Who:** the data engineer on duty (the same person who receives the freshness alert).
+- **When:** once each working day, and any time the alert emails mention bad rows.
+- **What to run** (from the project folder; the password comes from `.env`):
+  ```
+  "SELECT reason, count(*) FROM quarantine GROUP BY reason ORDER BY 2 DESC;" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+  ```
+- **What is normal:** about 0.5% of rows (2,090 of 410,031 in the clean rebuild, `evidence/clean_rebuild.txt`). The split by reason is in the query above; compare against it rather than a number from memory.
+- **When to act (a starting point I chose, to be confirmed with the client):** a reason that suddenly dominates, or the total passing about 2% of a day's rows. That is a finding about the feed, not something the job fixes. Tell the web team which reason and which `source_file` values, from the same table.
+- **Never delete from `quarantine` to make a check pass**; the reconcile script counts these rows.
+
 ## Housekeeping and re-sending files
 
 - Processed files move to `checkpoints/archive` (never deleted); the newest 100 stay in `landing`. A file moves only after the database has committed it.
