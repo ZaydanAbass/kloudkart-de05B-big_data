@@ -24,10 +24,20 @@ Nana asks whether Kloud Kart has "big data" at all and does not want to pay for 
 | 150 (3× plus flash sale) | 150 | 114 | 9,056 | 7.5 | 10.1 | 10.7 | held |
 | 300 | 300 | 218 | 18,078 | 8.2 | 11.0 | 12.0 | held |
 | 600 | 600 | 458 | 36,004 | 11.4 | 16.0 | 17.5 | held |
-| 1,200 | 1,200 | 870 | 72,059 | 18.3 | 26.3 | 29.1 | held, barely |
+| 1,200 | 1,200 | 870 | 72,059 | 18.3 | 26.3 | 29.1 | held, barely (**see repeats below: it failed 3 of 3**) |
 | **2,400** | 2,400 | 1,790 | 144,045 | 42.5 | 62.8 | 65.8 | **broken** (took 55 s to catch up after the generator stopped) |
 
-- **Breaking point: between 1,200 and 2,400 events/s** on this machine, about 50 to 100 times today's feed. The generator reached every target, so its ceiling was not the limit; the pipeline was.
+**Repeats (2026-12-17, `evidence/load_test_repeats.md`).** I repeated three steps three times each, as separate runs from an idle job with the folder cut to 150 files. They were slower than the ladder run and changed the answer:
+
+| Asked/s | Ladder run max s | Repeat max s (3 runs) | Repeat p50 s | Bar held in |
+|---|---|---|---|---|
+| 300 | 12.0 | 17.2, 19.3, 17.8 | 12.2-12.9 | 3 of 3 |
+| 600 | 17.5 | 26.1, 30.9, 31.6 | 17.8-20.1 | 1 of 3 (the other two missed by under 2 s) |
+| 1,200 | 29.1 | 44.7, 45.5, 49.2 | 29.1-32.9 | 0 of 3 |
+
+I do not know why the repeats are consistently slower than the ladder run. Differences: the ladder ran the steps back to back on a job already busy, and the repeats started after a quiet period and a housekeeping pass; the 5A container was also running on the machine and I did not record it per run. So the ladder table above is kept as it was measured, but **the repeats are the better evidence, because they agree with each other.**
+
+- **Breaking point: between 300 and 1,200 events/s** on this machine, with 600/s borderline (about 12 to 48 times the simulator's feed of 25/s). Earlier I wrote "between 1,200 and 2,400"; that came from the single ladder run and the repeats do not support it. The generator reached every target, so its ceiling was not the limit; the pipeline was.
 - **Where the time goes in the largest batch** (785 files, 63,273 rows): Spark's cleaning and collecting 14.4 s, PostgreSQL 2.4 s (both timed inside the batch function; they leave out the file listing and planning before it, which for a 204-file batch was about 11 s of a 36 s batch in the Spark UI, so Spark's real share is larger than these figures show; see `evidence/spark_ui_batch23.md`) (about 4,400 rows/s in Spark, 26,000 rows/s in PostgreSQL). Spark is doing the work that fails first, and the write is on the driver anyway (ADR-001), so Spark is not scaling anything out here.
 - **Latency rises slowly with the number of files:** at 25/s the median was 4.7 s (under 280 files in the folder), 6.9 s (empty folder but about 4,300 files seen by the checkpoint) and **11.7 s with 765 files in the folder** (`evidence/load_test_first_attempt_large_folder.md`; its "drained: False" is a bug in my script's file count, all 22 files were committed). Per-batch work was unchanged (1.3-1.4 s); the whole trigger cycle grew from about 5.7 s to 8.1 s, so the extra time is outside my code: Spark listing the growing folder and tracking seen files. A normal day is about 29,000 files (one every 3 s). At about 5 ms per file (two points, indicative only), the folder alone would use up the 30 s bar after a few thousand files, **about 3-4 hours into a day, unless processed files are moved out**. The load test moves them after each step; production needs the same housekeeping (see Consequences).
 
@@ -44,11 +54,12 @@ A single plain-Python process, no Spark, using the same cleaning rules and the s
 
 - **At today's feed (25/s):** about 0.7% of one core (25 / 3,435). **At 3× (75/s):** 2.2%. **At 3× plus a flash sale (150/s):** 4.4%.
 - It needs what the Spark job already needs: the same tables and keys (so duplicates, restarts and late files are handled by the database, not by Spark) and a poll loop that processes files not yet in `ingest_audit`. That table already records every committed file, so the loop needs no checkpoint of its own.
-- **Not measured:** the simpler design's end-to-end freshness as a running service (a poll every 1-2 s plus processing should land at a few seconds, below Spark's 5-7 s, but I did not run it), its memory, and its behaviour on a folder with tens of thousands of files (it would list the folder too).
+- **Repeat (2026-12-17):** 3,111 and 8,257 rows/s, within about 10% of the first run, and a peak memory of **36 MiB** for the Python process (the Spark job holds about 1.2-1.5 GiB; PostgreSQL's own memory is separate and not counted in either).
+- **Not measured:** the simpler design's end-to-end freshness as a running service (a poll every 1-2 s plus processing should land at a few seconds, below Spark's 5-7 s, but I did not run it), and its behaviour on a folder with tens of thousands of files (it would list the folder too).
 
 ## Decision
 
-**Is Spark justified at this volume? No.** At today's volume, at 3×, and at 3× plus a flash sale, a single plain process does the work on under 5% of one core, and on this machine Spark with 2 CPUs and 4 GB breaks at 1,200-2,400 events/s, **below** the 3,400-8,700 rows/s one Python core handled. Spark here costs about 1.1-1.5 GB of memory, a 5 s trigger floor on latency, a slow first batch after every start (8.6-16.7 s in the logs), and a file-listing cost that grows with the folder, and buys no capacity in return.
+**Is Spark justified at this volume? No.** At today's volume, at 3×, and at 3× plus a flash sale, a single plain process does the work on under 5% of one core, and on this machine Spark with 2 CPUs and 4 GB misses the 30 s bar somewhere between 300 and 1,200 events/s (600 is borderline), **well below** the 3,400-8,700 rows/s one Python core handled. Spark here costs about 1.1-1.5 GB of memory, a 5 s trigger floor on latency, a slow first batch after every start (8.6-16.7 s in the logs), and a file-listing cost that grows with the folder, and buys no capacity in return.
 
 **The volume at which the answer flips:** one Python core is exhausted at about **3,400-8,700 events/s sustained**, which is 140 to 350 times today's feed and about 2,000 to 5,000 times my estimate of the real average. Beyond that, the choices are several processes (cheap) or a cluster (Spark's real strength: parallel read, parallel write, more machines). Spark would only pay after two changes the current job does not have: write in parallel instead of collecting on the driver (ADR-001, alternative B), and run on more than 2 CPUs. Neither was tested.
 
@@ -68,6 +79,6 @@ A single plain-Python process, no Spark, using the same cleaning rules and the s
 ## What this survives
 
 - **Today and 3×, and 3× with a flash sale:** yes, 7.5 s median at 150/s.
-- **Beyond 1,200 events/s:** no, not on 2 CPUs.
+- **Beyond about 600 events/s:** no, not on 2 CPUs (600 was borderline in the repeats; 1,200 failed 3 of 3).
 - **A growing folder:** no, not without moving files out.
-- Single runs of one minute per step; repeating them would show the run-to-run spread, not measured here.
+- One minute per step. The 300, 600 and 1,200 steps were repeated three times each; the other steps (25, 75, 150, 2,400) are single runs. The repeats showed the single ladder run was optimistic.
