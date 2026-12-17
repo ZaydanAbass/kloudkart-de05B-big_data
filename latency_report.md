@@ -53,6 +53,7 @@ The median moved between runs by almost a factor of two and rose across the thre
 | Median 4.7 s | first run only; repeats gave 5.7-8.6 s | use "about 5 to 9 s" |
 | Spark and PostgreSQL time inside a batch | job timers, which exclude listing | a lower bound only |
 | Bar holds up to about 300 events/s | three repeats, max 17-19 s | medium (one machine, three runs) |
+| Bar holds at 3x with the generator's flash-sale flag | three runs, max 13.6, 13.6, 27.9 s (`evidence/flash_sale_runs.md`) | held, but one run had only 2 s to spare |
 | 600 events/s borderline, 1,200 fails | three repeats each | medium; the earlier single ladder run said 1,200 held, and was optimistic |
 | Folder growth raises latency | 4.7, 11.7, 12.0 s at 280, 765, 850 files | direction yes; the size and "hours until the bar is lost" no |
 | Housekeeping 12.0 to 7.7 s | one run each, not identical conditions | direction only |

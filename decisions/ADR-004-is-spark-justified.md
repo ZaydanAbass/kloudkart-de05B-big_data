@@ -35,6 +35,8 @@ Nana asks whether Kloud Kart has "big data" at all and does not want to pay for 
 | 600 | 17.5 | 26.1, 30.9, 31.6 | 17.8-20.1 | 1 of 3 (the other two missed by under 2 s) |
 | 1,200 | 29.1 | 44.7, 45.5, 49.2 | 29.1-32.9 | 0 of 3 |
 
+**Flash sale with the generator's own flag** (`evidence/flash_sale_runs.md`): `--rate 75 --flash-sale` achieved the same 75 events/s as plain 75/s, in files about twice as large (about 170 rows against 80). Three runs each: the bar held in all six; the slowest file was 13.6-13.7 s in two flash runs and **27.9 s in the third** (median 17.9 s), against 11.4-16.0 s for plain 75/s. So the flag does not double the rate when `--rate` is set, and my 150/s step (the doubling done by hand) is still the stand-in for the doubled case; that step is a single run. The margin on a flash-sale minute can be as small as 2 s.
+
 I do not know why the repeats are consistently slower than the ladder run. Differences: the ladder ran the steps back to back on a job already busy, and the repeats started after a quiet period and a housekeeping pass; the 5A container was also running on the machine and I did not record it per run. So the ladder table above is kept as it was measured, but **the repeats are the better evidence, because they agree with each other.**
 
 - **Breaking point: between 300 and 1,200 events/s** on this machine, with 600/s borderline (about 12 to 48 times the simulator's feed of 25/s). Earlier I wrote "between 1,200 and 2,400"; that came from the single ladder run and the repeats do not support it. The generator reached every target, so its ceiling was not the limit; the pipeline was.
