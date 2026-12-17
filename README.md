@@ -32,8 +32,12 @@ Spark container 2 CPUs / 4 GB, Windows bind mounts, one machine.
 
 1. Copy `.env.example` to `.env` and fill it in. `.env` is never committed. It needs the database user, password and database name. Passwords are read from the environment only; none appears in code or docs.
 2. Build and start the containers: `docker compose up -d --build`.
-3. Start the job, the freshness alert and the housekeeping loop: `./run_all.ps1` (order is encoded there; the job creates its own tables from `jobs/sql/schema.sql` on first start).
+3. Start the job, the freshness alert and the housekeeping loop: `python run_all.py` (order is encoded there; `./run_all.ps1` just calls it; the job creates its own tables from `jobs/sql/schema.sql` on first start). Run it once: it starts a new copy of the job each time, and only one copy may run (see `runbook.md`).
 4. Start the feed. The cohort is passed on the command line (`--cohort cohort_1`); the generator does **not** read it from `.env`.
+
+**Look at the data.** The database is in the `db` container. Open a SQL prompt with `docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'` (the user and database name come from `.env` inside the container; no password is typed or stored here). The live scoreboard is the `scoreboard` table. The Spark job's own page is on http://localhost:4043 while it runs, and alert emails are in Mailpit at http://localhost:8025.
+
+**Stop.** Stop the job and its helpers with the steps in `runbook.md` ("Stop"); stop everything with `docker compose down`. Never add `-v`: it deletes the database volume.
 
 Container limits are the supplied ones (Spark: 2 CPUs / 4 GB). Every speed number in the reports states them.
 
