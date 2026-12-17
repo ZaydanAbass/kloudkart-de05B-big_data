@@ -136,5 +136,5 @@ Rows the job cannot trust (cut-off lines, missing ids, unreadable times, unknown
 - Everything (job, alert, housekeeping) runs in one container: if the container dies, nobody is emailed. Check `status.py` after any machine restart.
 - Nothing restarts a dead job by itself.
 - The alert and the Mailpit inbox are local; a real mail relay is not set up.
-- 30 seconds holds up to about 1,200 events per second on 2 CPUs and 4 GB, and only while the landing folder stays small.
+- 30 seconds holds up to about 300 events per second on 2 CPUs and 4 GB (600 is borderline, 1,200 fails), and only while the landing folder stays small.
 - Who to call: the data engineer for the job and the tables, the web team for a feed that stopped.

@@ -18,7 +18,7 @@ A live feed reader that cleans each file and keeps a scoreboard of events per mi
 
 ## What I recommend
 
-**The system is more than today's volume needs.** We estimate about 1.6 events a second on average. A much simpler program on one ordinary computer handled over 3,000 a second. Ours stayed inside 30 seconds up to 1,200 a second and failed between 1,200 and 2,400. That is roughly 700 times your estimated need. I recommend the simpler design unless you expect flash-sale spikes or a move to a live message queue; it is cheaper and easier to look after. The one thing that would change this: a confirmed traffic figure far above 1.6 a second.
+**The system is more than today's volume needs.** We estimate about 1.6 events a second on average. A much simpler program on one ordinary computer handled over 3,000 a second. Ours stayed inside 30 seconds up to about 300 a second, was borderline at 600, and failed at 1,200. Your average need is about 1.6 a second, so that is far above it, even allowing for busy peaks. I recommend the simpler design unless you expect flash-sale spikes or a move to a live message queue; it is cheaper and easier to look after. The one thing that would change this: a confirmed traffic figure far above 1.6 a second.
 
 If the job stops, the scoreboard freezes for a few minutes (about 3 in our rehearsal), then catches up with nothing lost. Today a person restarts it; I recommend making that automatic before go-live.
 
