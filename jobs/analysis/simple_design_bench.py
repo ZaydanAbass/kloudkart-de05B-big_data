@@ -77,3 +77,10 @@ total = time.perf_counter() - t_all
 print(f"files {len(files)}  rows {rows}  new events {new_rows}  files per transaction {per_txn}")
 print(f"clean {t_clean:.2f}s  database {t_db:.2f}s  total {total:.2f}s")
 print(f"single process, one core: {rows / total:,.0f} rows/s overall ({rows / t_clean:,.0f} rows/s cleaning only)")
+try:
+    import resource
+
+    # Linux reports ru_maxrss in kilobytes: the most memory the process held at any moment.
+    print(f"peak memory of this process: {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:,.0f} MiB")
+except ImportError:
+    pass
