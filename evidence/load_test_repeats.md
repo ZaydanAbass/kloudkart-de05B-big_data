@@ -23,7 +23,7 @@ The script's own "within bar" column uses p95; for this report a run counts as h
 - Ladder run vs repeats: 300/s max 12.0 vs 17-19; 600/s max 17.5 vs 26-32; 1,200/s max 29.1 vs 45-49. The repeats agree with each other and are all slower than the ladder run, by a growing amount with the rate. I do not know why. Candidates (not tested): the ladder ran the steps back to back on a job that was already busy while the repeats started after an idle gap; the 5A container load; the folder state.
 - Because three runs agree, the repeats are the better evidence. The ladder's "held, barely" at 1,200/s should not be relied on.
 - Conclusion for the report: the 30 s bar holds to about 300 events/s on this machine, is borderline at 600, and fails at 1,200.
-- Not repeated: 25, 75, 150, 2,400 events/s.
+- Not repeated: 2,400 events/s. (75 events/s was repeated in `flash_sale_runs.md` and 150 events/s below.)
 
 ## Added later the same day: 150 events/s (3x plus a flash sale, doubled by hand)
 
