@@ -11,6 +11,7 @@ details come from the PG* environment variables.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import time
 
@@ -18,6 +19,27 @@ import psycopg
 
 LANDING = os.environ.get("LANDING_DIR", "/opt/kloudkart/landing")
 BAR_S = 30
+
+
+def scoreboard_table() -> str:
+    """The scoreboard table the running job writes to (its SCOREBOARD_TABLE setting), else the default."""
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                if b"stream_events.py" not in fh.read():
+                    continue
+            with open(f"/proc/{pid}/environ", "rb") as fh:
+                for item in fh.read().split(b"\0"):
+                    if item.startswith(b"SCOREBOARD_TABLE="):
+                        name = item.split(b"=", 1)[1].decode()
+                        if re.fullmatch(r"[a-z_][a-z0-9_]*", name):
+                            return name
+        except OSError:
+            continue
+    return "scoreboard"
+
+
+SB_TABLE = scoreboard_table()
 
 
 def running(pattern: str) -> bool:
@@ -42,7 +64,8 @@ def main():
             "FROM (SELECT latency_seconds FROM v_file_latency ORDER BY committed_at DESC LIMIT 50) t"
         ).fetchone()
         totals = conn.execute(
-            "SELECT (SELECT count(*) FROM events), (SELECT count(*) FROM quarantine), (SELECT count(*) FROM v_scoreboard_vs_events)"
+            "SELECT (SELECT count(*) FROM events), (SELECT count(*) FROM quarantine), "
+            f"(SELECT count(*) FROM events) - (SELECT coalesce(sum(event_count), 0) FROM {SB_TABLE})"
         ).fetchone()
     pending = {n: t for n, t in files.items() if n not in done}
     oldest = now - min(pending.values()) if pending else 0.0
