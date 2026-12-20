@@ -1,4 +1,4 @@
-﻿Output format is aligned.
+Output format is aligned.
              window              | files | rows  | avg_s | p50_s | p95_s | p99_s | max_s | min_s | over30 
 ---------------------------------+-------+-------+-------+-------+-------+-------+-------+-------+--------
  clean (landed before 20:23:20Z) |   164 | 12854 |  4.83 |  4.70 |  7.13 | 10.22 | 13.10 |  2.01 |      0

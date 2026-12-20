@@ -1,4 +1,4 @@
-﻿=== simple design (plain Python, one process, no Spark): container limited to 2 CPUs / 4 GB, uses one core ===
+=== simple design (plain Python, one process, no Spark): container limited to 2 CPUs / 4 GB, uses one core ===
 -- 1 file(s) per transaction
 files 4333  rows 348456  new events 316196  files per transaction 1
 clean 72.73s  database 28.69s  total 101.45s

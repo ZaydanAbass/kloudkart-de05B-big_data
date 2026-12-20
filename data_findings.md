@@ -1,4 +1,4 @@
-﻿# Data findings: the shopper-event feed (cohort_1)
+# Data findings: the shopper-event feed (cohort_1)
 
 **Scope and evidence.** Run 1: `event_generator.py --cohort cohort_1 --minutes 3`, 60 files (seq 2-61). All counts below come from `python jobs/analysis/profile_feed.py landing --max-seq 61` (output kept in `evidence/feed_profile_run1.txt`), which uses a plain-Python reference of the cleaning rules (`jobs/analysis/feed_rules.py`). The pipeline (Spark SQL) implements the same rules and is checked against this reference row by row (`jobs/analysis/reconcile.py`). Evidence labels: **[measured]** = counted in run 1; **[source]** = read from the generator code, not seen in run 1; **[inferred]** = my reasoning, not measured.
 

@@ -1,4 +1,4 @@
-﻿messages in Mailpit: 2
+messages in Mailpit: 2
 2026-12-16T20:24:11.782Z | [FIRING] Kloud Kart live numbers: stale | data-oncall@localhost
     oldest unprocessed file events_000166_20261216T202320.csv is 52s old (18 file(s) waiting; threshold 30s)
  

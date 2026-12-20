@@ -1,4 +1,4 @@
-﻿files: 60
+files: 60
 files without header line: 2  files with extra ab_variant column: 0
 data rows: 4718
 valid rows: 4696   quarantined rows: 22   check sum: 4718

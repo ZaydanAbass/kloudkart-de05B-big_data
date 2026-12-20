@@ -1,4 +1,4 @@
-﻿PASS per-file row accounting (total, valid, quarantined, headers)  4431 files, 356055 data rows
+PASS per-file row accounting (total, valid, quarantined, headers)  4431 files, 356055 data rows
 PASS rows_total = valid + quarantined for every file
 PASS quarantine rows identical (row content, reason)  expected 1804, database 1804
 PASS same set of event_ids  expected 323656, database 323656
