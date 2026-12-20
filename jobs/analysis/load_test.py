@@ -9,7 +9,7 @@ event_ids; reusing a cohort re-sends old ids (see evidence/generator_rerun_same_
 A step passes only if its slowest file is under the bar (not just the 95th percentile).
 The default --tag is the clock time, so each run uses new cohort names and therefore new
 event ids: two runs are never byte-identical, and the competing load on the machine
-(for example another container) is not recorded per run.
+(for example another container) is only spot-sampled by hand, not recorded per run (see README).
 Only the standard library is used; the database is read through
 `docker compose exec db psql`, no password is handled here.
 Stops early when freshness breaks (slowest file over the bar) or the job cannot drain.
