@@ -1,4 +1,4 @@
-﻿# Spark UI evidence: batch 23 (the batch replayed after the mid-batch kill)
+# Spark UI evidence: batch 23 (the batch replayed after the mid-batch kill)
 
 Spark container 2 CPUs / 4 GB, Spark 4.1.3, local mode, trigger 5 s. Captured 2026-12-17 from the UI on host port 4043, plus the same figures read from the UI's data interface (stage summaries). Files: `spark_ui_batch23_jobs.png`, `spark_ui_batch23_stages.png`, `spark_ui_batch23_sql.png`.
 

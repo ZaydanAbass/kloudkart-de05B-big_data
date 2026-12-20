@@ -1,4 +1,4 @@
-﻿# Kloud Kart live shopper activity (Lab 5B)
+# Kloud Kart live shopper activity (Lab 5B)
 
 A streaming job that reads the web team's event files as they land, cleans them, and keeps a database table and a live scoreboard up to date within 30 seconds. Built for Nana Adjei.
 
@@ -53,7 +53,9 @@ python jobs/analysis/load_test.py --tag f1 --rates 75 --minutes 1 --flash-sale -
 docker compose exec spark python3 /opt/kloudkart/jobs/analysis/simple_design_bench.py /opt/kloudkart/checkpoints/bench_files 10
 ```
 
-Before each repeat, run one housekeeping pass and wait 2 minutes (`docker compose exec spark python3 /opt/kloudkart/jobs/archive_processed.py --once`), so the folder is the same size each time. Results are summarised in `evidence/load_test_repeats.md`, `evidence/warm_repeats.md` and `evidence/flash_sale_runs.md`.
+Before each repeat, run one housekeeping pass and wait 2 minutes (`docker compose exec spark python3 /opt/kloudkart/jobs/archive_processed.py --once`), so the folder is the same size each time. Results are summarised in `evidence/load_test_repeats.md`, `evidence/warm_repeats.md` and `evidence/flash_sale_runs.md`. The per-run result files are `evidence/load_test_300_repeat_t1..t3.md`, `load_test_600_repeat_s1..s3.md`, `load_test_1200_repeat_r1..r3.md`, `load_test_150_repeat_h1..h3.md`, `load_test_75_flashsale_f1..f3.md` and `load_test_75_plain_p1..p3.md`. **`evidence/load_test_results.md` is the first, single-run ladder. For 300, 600 and 1,200 events/s the repeats supersede it** (the ladder said 1,200 held; three repeats showed it failing), so quote the repeats. Runs are not byte-reproducible: each uses new cohort names (new event ids).
+
+**Other load on the laptop.** The 5A Spark container (a notebook server, about 630 MiB of its 6 GiB) ran on the same machine throughout. Its CPU was spot-sampled, with these recorded readings: 0.0% during the clean run (`evidence/docker_stats_during_run2.txt`); 30 to 39% at samples during the first load ladder (`decisions/ADR-004-is-spark-justified.md`); 5 to 27% at samples between the repeat runs and 0% at others (`evidence/load_test_repeats.md`); 27% at the end of the warm repeat series (`evidence/warm_repeats.md`). These are spot samples, not a reading for every run, so they show the container was sometimes busy but cannot say how much it affected any single run.
 
 ## Things that surprised us
 
@@ -76,5 +78,5 @@ Supplied files (`docker-compose.yml`, `event_generator.py`, `.env.example`, `spa
 
 ## Tested on
 
-Container Python 3.10, Spark 4.1.3, psycopg 3.3.6 (pinned in `requirements.txt` and `spark/Dockerfile`), ruff 0.17.7. Last full run: clean rebuild from the feed on 2026-12-17, reconcile ALL CHECKS PASSED (`evidence/clean_rebuild.txt`). Results commit: see `git log -1` of the branch merged to main (SHA to be filled in after the merge).
+Container Python 3.10, Spark 4.1.3, psycopg 3.3.6 (pinned in `requirements.txt` and `spark/Dockerfile`), ruff 0.17.7. Host side (event generator, `load_test.py`, ruff): Python 3.15.2 on Windows 11 with Docker Desktop. Last full run: clean rebuild from the feed on 2026-12-17, reconcile ALL CHECKS PASSED (`evidence/clean_rebuild.txt`). Results commit: `56e97fe` (main after the third merged pull request).
 

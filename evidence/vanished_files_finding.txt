@@ -1,4 +1,4 @@
-﻿=== reconcile BEFORE the fix: must catch the two never-ingested files ===
+=== reconcile BEFORE the fix: must catch the two never-ingested files ===
 
 FAIL every file on disk was ingested (none skipped, or removed before it was read)  2 not in ingest_audit, e.g. 
 ['events_000019_20261216T204526.csv', 'events_000020_20261216T204529.csv']

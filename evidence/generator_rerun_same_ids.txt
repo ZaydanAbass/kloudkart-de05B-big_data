@@ -1,4 +1,4 @@
-﻿Evidence: re-running the generator with the same cohort re-issues the same event_ids (2026-12-16).
+Evidence: re-running the generator with the same cohort re-issues the same event_ids (2026-12-16).
 First run: 60 files, 4,659 distinct events. Second run (cohort_1, same folder) while the job was live:
   23 new files processed (landed-to-queryable avg 5.3 s, p50 5.28 s, max 7.52 s)
   events table after: 4,659 (unchanged: 0 new events)

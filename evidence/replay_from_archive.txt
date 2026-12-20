@@ -1,4 +1,4 @@
-﻿
+
 events               | 323656
 purchase_revenue_ghs | 18251112.95
 scoreboard_md5       | 7f83a0bf9c69991fe3de71594f1be079

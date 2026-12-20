@@ -1,4 +1,4 @@
-﻿tag c, 1 min per step, bar 30s
+tag c, 1 min per step, bar 30s
 asked 25/s  achieved 25/s  files 21  rows 1547  p50 6.9s p95 8.8s max 9.00s  drain wait 6s  drained=True  within bar=True
 asked 75/s  achieved 75/s  files 56  rows 4521  p50 7.1s p95 9.8s max 10.36s  drain wait 5s  drained=True  within bar=True
 asked 150/s  achieved 150/s  files 114  rows 9056  p50 7.5s p95 10.1s max 10.68s  drain wait 11s  drained=True  within bar=True

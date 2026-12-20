@@ -1,4 +1,4 @@
-﻿=== A: about 850 files in the landing folder, no housekeeping, 25 events/s (since 2026-12-16T21:14:10.5048334Z) ===
+=== A: about 850 files in the landing folder, no housekeeping, 25 events/s (since 2026-12-16T21:14:10.5048334Z) ===
  files | rows | p50_s | p95_s | max_s 
 -------+------+-------+-------+-------
     50 | 3871 |  12.0 |  15.6 | 16.80

@@ -1,4 +1,4 @@
-﻿tag a, 1 min per step, bar 30s
+tag a, 1 min per step, bar 30s
 asked 25/s  achieved 25/s  files 22  rows 1528  p50 11.7s p95 15.6s max 16.69s  drain wait 180s  drained=False  within bar=False
 stopping: freshness bar broken, job did not drain, or generator below 90% of target
 written evidence/load_test_results.md

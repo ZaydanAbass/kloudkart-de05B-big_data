@@ -1,4 +1,4 @@
-﻿=== reconcile after main run ===
+=== reconcile after main run ===
 PASS per-file row accounting (total, valid, quarantined, headers)  280 files, 21994 data rows
 PASS rows_total = valid + quarantined for every file
 PASS quarantine rows identical (row content, reason)  expected 117, database 117
