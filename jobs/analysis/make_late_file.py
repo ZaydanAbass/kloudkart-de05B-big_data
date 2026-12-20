@@ -22,7 +22,14 @@ existing = sorted(glob.glob(os.path.join(landing, "events_*.csv")))
 src = [f for f in existing if os.path.basename(f).split("_")[1] != "000001"][0]
 with open(src, newline="", encoding="utf-8") as fh:
     rows = list(csv.reader(fh))
-header, body = rows[0], [r for r in rows[1:] if len(r) == 12 and r[1][:2] == "20" and " " in r[1]][:4]
+
+
+def looks_like_timestamp(value):
+    """True for a value shaped like 'YYYY-MM-DD HH:MM:SS' (starts '20' and has a space), not a bad time format."""
+    return value[:2] == "20" and " " in value
+
+
+header, body = rows[0], [r for r in rows[1:] if len(r) == 12 and looks_like_timestamp(r[1])][:4]
 
 base = dt.datetime.now(dt.UTC).replace(tzinfo=None, second=0, microsecond=0) - dt.timedelta(hours=3)
 new = []
